@@ -1,0 +1,4678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TIMELINE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Bricolage+Grotesque:wght@500;700;800&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+  /* ============================================================
+     GEOMETRIC POSTER DESIGN SYSTEM
+     Warm Cream, Electric Orange, Sunburst Yellow, Cobalt Blue, Warm Stone, Pitch Black.
+     ============================================================ */
+  :root {
+    --cream: #F7F4EB;
+    --white: #FFFFFF;
+    --stone: #DBD6CA;
+    --ink: #0A0A0A;
+    --orange: #FF5A00;
+    --yellow: #FBD043;
+    --blue: #0070F3;
+
+    --font-tall: 'Big Shoulders Display', 'Impact', 'Arial Narrow', sans-serif;
+    --font-display: 'Dela Gothic One', 'Arial Black', Impact, sans-serif;
+    --font-ui: 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border-radius: 0 !important;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(10, 10, 10, 0.25); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--ink); }
+
+  /* ============================================================
+     1. LANDING / DROP SCREEN — BORDERLESS INTERLOCKING COLOR BLOCKS
+     (True to Dongkyu Lim's artwork: pure flat color contrast, zero black outlines!)
+     ============================================================ */
+  #drop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    background: var(--cream);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+  }
+  #drop-overlay.hidden { display: none; }
+
+  .poster-frame {
+    flex: 1;
+    border: 2px solid var(--ink);
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    grid-template-rows: auto 1fr auto;
+    background: var(--cream);
+    overflow: hidden;
+  }
+
+  .poster-hero-slab {
+    grid-column: 1 / -1;
+    background: var(--orange);
+    border-bottom: 1.5px solid var(--ink);
+    padding: 18px 26px 14px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    overflow: hidden;
+  }
+  .poster-giant-title {
+    font-family: var(--font-display);
+    font-size: clamp(48px, 8.8vw, 132px);
+    line-height: 0.88;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+    color: var(--ink);
+    user-select: none;
+  }
+  .poster-giant-title .white-cut { color: var(--white); }
+
+  .poster-issue-tag {
+    background: var(--ink);
+    color: var(--yellow);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+    padding: 11px 16px;
+    text-transform: uppercase;
+    line-height: 1.35;
+    flex-shrink: 0;
+  }
+
+  .poster-art-slab {
+    background: var(--yellow);
+    border-right: 1.5px solid var(--ink);
+    position: relative;
+    overflow: hidden;
+  }
+  .poster-svg-art {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+
+  .poster-drop-slab {
+    background: var(--white);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  #drop-zone {
+    flex: 1;
+    padding: 26px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    cursor: pointer;
+    background: var(--white);
+    transition: background 0.12s, color 0.12s;
+    overflow: hidden;
+  }
+  #drop-zone:hover { background: var(--yellow); }
+  #drop-zone:hover .drop-sub { color: var(--ink); }
+  #drop-zone:hover .cursor-sq-outer { fill: var(--white); }
+  #drop-zone.drag-over { background: var(--blue); color: var(--white); }
+  #drop-zone.drag-over .drop-kicker { background: var(--yellow); color: var(--ink); }
+  #drop-zone.drag-over .drop-sub { color: var(--white); }
+
+  .drop-kicker {
+    display: inline-block;
+    align-self: flex-start;
+    background: var(--ink);
+    color: var(--white);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 12px;
+    text-transform: uppercase;
+  }
+  .drop-headline-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 24px;
+  }
+  .drop-text-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .drop-headline {
+    font-family: var(--font-tall);
+    font-weight: 900;
+    font-size: clamp(46px, 5.4vw, 78px);
+    line-height: 0.85;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+
+  /* MINIMAL GEOMETRIC CLICK: Square appears ONLY on cursor touchdown! */
+  .cursor-art {
+    width: clamp(170px, 19vw, 250px);
+    height: clamp(170px, 19vw, 250px);
+    flex-shrink: 0;
+    overflow: visible;
+    display: block;
+    margin-left: 44px;
+    margin-top: 38px;
+  }
+  .cursor-pointer-group {
+    transform-origin: 76px 76px;
+    animation: minimalTap 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .cursor-click-sq {
+    transform-origin: 74px 74px;
+    animation: clickSquareFill 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+  .cursor-click-frame {
+    transform-origin: 74px 74px;
+    animation: clickSquareWave 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+  @keyframes minimalTap {
+    0%, 26%, 100% { transform: translate(10px, 10px) scale(1); }
+    38%           { transform: translate(0px, 0px) scale(0.92); }
+    54%           { transform: translate(10px, 10px) scale(1); }
+  }
+  @keyframes clickSquareFill {
+    0%, 35%   { opacity: 0; transform: scale(0.15); }
+    39%       { opacity: 1; transform: scale(1); }
+    52%       { opacity: 1; transform: scale(1.06); }
+    66%, 100% { opacity: 0; transform: scale(0.85); }
+  }
+  @keyframes clickSquareWave {
+    0%, 36%   { opacity: 0; transform: scale(0.3); }
+    41%       { opacity: 0.95; transform: scale(0.95); }
+    72%, 100% { opacity: 0; transform: scale(1.75); }
+  }
+
+  .drop-sub {
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: #383430;
+    max-width: 340px;
+  }
+
+  #loading-bar-wrap {
+    display: none;
+    background: var(--ink);
+    color: var(--yellow);
+    padding: 16px 22px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  #loading-bar-wrap.active { display: block; }
+  .loading-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #btn-skip-preload {
+    display: none;
+    background: var(--yellow);
+    color: var(--ink);
+    border: none;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 14px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  #btn-skip-preload.visible { display: inline-block; }
+  #btn-skip-preload:hover { background: var(--orange); color: var(--ink); }
+  .loading-track {
+    width: 100%;
+    height: 10px;
+    background: #2C2C2C;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  #loading-fill {
+    height: 100%;
+    width: 6%;
+    background: var(--orange);
+    transition: width 0.1s linear;
+  }
+
+  .poster-footer {
+    grid-column: 1 / -1;
+    background: var(--ink);
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 22px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    gap: 18px;
+  }
+  .footer-keys { display: flex; flex-wrap: wrap; gap: 18px; }
+  .footer-keys b { color: var(--yellow); font-weight: 800; margin-right: 4px; }
+  .footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .footer-ver {
+    background: var(--orange);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 7px;
+    text-transform: uppercase;
+  }
+  .footer-owner {
+    font-family: var(--font-tall);
+    font-weight: 900;
+    font-size: 26px;
+    line-height: 0.85;
+    color: var(--yellow);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* ============================================================
+     2. MAIN APPLICATION SHELL — CALM, BORDERLESS COLOR BLOCKS
+     ============================================================ */
+  #app-shell {
+    position: fixed;
+    inset: 0;
+    background: var(--cream);
+    padding: 10px;
+    display: none;
+    flex-direction: column;
+  }
+  #app-shell.visible { display: flex; }
+
+  .app-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 348px 1fr;
+    grid-template-rows: 1fr auto;
+    gap: 10px;
+    background: var(--cream);
+    overflow: hidden;
+  }
+  .app-grid.spine-collapsed {
+    grid-template-columns: 0px 1fr;
+    column-gap: 0px;
+  }
+
+  /* ================= LEFT SPINE (3 CLEAN BORDERLESS MODULES) ================= */
+  #left-spine {
+    grid-row: 1 / 2;
+    grid-column: 1 / 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--cream);
+    contain: layout style;
+  }
+  .app-grid.spine-collapsed #left-spine { overflow: hidden; }
+
+  .module-box {
+    background: var(--white);
+    border: 1.5px solid var(--ink);
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .module-box.module-grow {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* BOX 1: ELECTRIC ORANGE CITY + SUNBURST YELLOW CLOCK (Single clean seam!) */
+  .slab-city {
+    background: var(--orange);
+    border-bottom: 1.5px solid var(--ink);
+    padding: 12px 14px 10px;
+    overflow: hidden;
+  }
+  .city-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  #region-display {
+    background: var(--ink);
+    color: var(--white);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    max-width: 195px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #mode-display {
+    background: var(--yellow);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+  #mode-display.is-move { background: var(--blue); color: var(--white); }
+  #mode-display.is-flight { background: var(--ink); color: var(--orange); }
+
+  #city-fit-wrap {
+    width: 100%;
+    height: 88px;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+  }
+  #city-display {
+    font-family: var(--font-tall);
+    font-weight: 900;
+    font-size: 102px;
+    line-height: 0.78;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    color: var(--ink);
+    white-space: nowrap;
+    transform-origin: left bottom;
+    display: inline-block;
+  }
+
+  .slab-clock {
+    background: var(--yellow);
+    padding: 8px 14px 9px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  #time-display {
+    font-family: var(--font-display);
+    font-size: 46px;
+    line-height: 0.90;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  #date-display {
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* BOX 2: CLEANLY SEPARATED SETTINGS MODULE (Zero black grid cages!) */
+  .settings-head {
+    background: var(--ink);
+    color: var(--yellow);
+    padding: 6px 12px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .settings-head .sh-sub {
+    color: var(--white);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slab-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 8px 10px 8px;
+    background: var(--white);
+    border-bottom: 1px solid rgba(10, 10, 10, 0.16);
+  }
+  .cmd-tile {
+    border: 1px solid rgba(10, 10, 10, 0.22);
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 7px 6px;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.1s, color 0.1s;
+  }
+  .cmd-tile:hover { background: var(--yellow); color: var(--ink); border-color: var(--ink); }
+  .cmd-tile.active-blue { background: var(--blue); color: var(--white); border-color: var(--blue); }
+  .cmd-tile.active-black { background: var(--ink); color: var(--yellow); border-color: var(--ink); }
+  .cmd-tile.active-orange { background: var(--orange); color: var(--ink); border-color: var(--ink); }
+  .cmd-tile.tile-stone { background: var(--stone); color: var(--ink); }
+  .cmd-tile.tile-stone:hover { background: var(--orange); color: var(--ink); border-color: var(--ink); }
+
+  .zoom-picker-block {
+    background: var(--white);
+    padding: 7px 10px 8px;
+    border-bottom: 1px solid rgba(10, 10, 10, 0.14);
+  }
+  .spine-strip-block {
+    background: var(--white);
+    padding: 7px 10px 8px;
+    border-bottom: 1px solid rgba(10, 10, 10, 0.14);
+  }
+  .spine-strip-block:last-child { border-bottom: none; }
+  .spine-strip-label {
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #3A3632;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .spine-btn-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  .spine-btn-flex {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .spine-btn-grid .deck-btn,
+  .spine-btn-flex .deck-btn {
+    border: 1px solid rgba(10, 10, 10, 0.22);
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 5px 2px;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    transition: background 0.1s, color 0.1s;
+  }
+  .spine-btn-flex .deck-btn {
+    flex: 1 1 auto;
+    min-width: 34px;
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+  .spine-btn-grid .deck-btn:hover,
+  .spine-btn-flex .deck-btn:hover { background: var(--yellow); border-color: var(--ink); }
+  .spine-btn-grid .deck-btn.active { background: var(--ink); color: var(--yellow); border-color: var(--ink); }
+  .spine-btn-flex .deck-btn.active-blue { background: var(--blue); color: var(--white); border-color: var(--blue); }
+  .zoom-picker-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #3A3632;
+  }
+  #screen-km-readout {
+    background: var(--yellow);
+    color: var(--ink);
+    border: 1px solid rgba(10, 10, 10, 0.35);
+    padding: 1px 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .zoom-choices {
+    display: grid;
+    grid-template-columns: 0.9fr 1fr 1fr 1fr 1fr;
+    gap: 4px;
+  }
+  .zoom-choice-btn {
+    border: 1px solid rgba(10, 10, 10, 0.20);
+    background: var(--cream);
+    color: var(--ink);
+    padding: 6px 2px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+    transition: background 0.1s, color 0.1s;
+  }
+  .zoom-choice-btn:hover { background: var(--yellow); border-color: var(--ink); }
+  .zoom-choice-btn.active { background: var(--orange); color: var(--ink); border-color: var(--ink); }
+  .zoom-choice-btn.active-auto { background: var(--ink); color: var(--yellow); border-color: var(--ink); }
+  .zc-name {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .zc-km {
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 700;
+    opacity: 0.8;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* BOX 3: ARCHIVE, SEARCH, DAY LOG, TRIPS & STATS (Calm, soft separation!) */
+  .slab-search {
+    position: relative;
+    background: var(--cream);
+    border-bottom: 1px solid rgba(10, 10, 10, 0.22);
+    flex-shrink: 0;
+  }
+  #search-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    padding: 10px 36px 10px 12px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  #search-input:focus { background: var(--yellow); }
+  #search-input::placeholder { color: #57524A; font-weight: 700; }
+  #search-clear {
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 34px;
+    background: var(--ink);
+    color: var(--yellow);
+    border: none;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: none;
+  }
+  #search-clear.visible { display: block; }
+  #search-results {
+    position: absolute;
+    top: 100%; left: 0; right: 0;
+    background: var(--white);
+    box-shadow: 0 10px 24px rgba(10, 10, 10, 0.16);
+    max-height: 230px;
+    overflow-y: auto;
+    display: none;
+    z-index: 900;
+  }
+  #search-results.open { display: block; }
+  .search-item {
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(10, 10, 10, 0.08);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: var(--white);
+  }
+  .search-item:last-child { border-bottom: none; }
+  .search-item:hover, .search-item.kb-active { background: var(--blue); color: var(--white); }
+  .search-item:hover .search-item-meta, .search-item.kb-active .search-item-meta { color: var(--yellow); }
+  .search-item-name {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .search-item-meta {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    color: #555;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slab-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+    background: var(--cream);
+    border-bottom: 1.5px solid var(--ink);
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    border: none;
+    border-right: 1px solid rgba(10, 10, 10, 0.14);
+    background: var(--cream);
+    color: #4E4A43;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 8px 6px;
+    cursor: pointer;
+  }
+  .tab-btn:last-child { border-right: none; }
+  .tab-btn:hover { background: var(--yellow); color: var(--ink); }
+  .tab-btn.active { background: var(--ink); color: var(--yellow); }
+
+  #spine-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--white);
+  }
+
+  .log-entry {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(10, 10, 10, 0.08);
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    gap: 8px;
+    align-items: start;
+    background: var(--white);
+  }
+  .log-entry:hover { background: var(--yellow); }
+  .log-entry.active { background: var(--ink); color: var(--white); }
+  .log-entry.active .log-time { color: var(--yellow); }
+  .log-entry.active .log-meta { color: var(--stone); }
+  .log-time {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .log-title {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  .log-meta {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    color: #6B655D;
+    margin-top: 2px;
+    display: flex;
+    gap: 10px;
+  }
+  .tag-flight {
+    display: inline-block;
+    background: var(--orange);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    margin-left: 6px;
+    text-transform: uppercase;
+    vertical-align: middle;
+  }
+
+  .trip-card {
+    padding: 11px 12px;
+    border-bottom: 1px solid rgba(10, 10, 10, 0.08);
+    cursor: pointer;
+    background: var(--white);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .trip-card:hover { background: var(--yellow); }
+  .trip-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .trip-name {
+    font-family: var(--font-tall);
+    font-weight: 900;
+    font-size: 26px;
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+  .trip-badge {
+    background: var(--blue);
+    color: var(--white);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    flex-shrink: 0;
+  }
+  .trip-badge.flight { background: var(--orange); color: var(--ink); }
+  .trip-sub {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 700;
+    color: #666;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 8px;
+    background: var(--cream);
+  }
+  .stat-tile { padding: 12px; background: var(--white); }
+  .stat-tile.t-yellow { background: var(--yellow); }
+  .stat-tile.t-orange { background: var(--orange); }
+  .stat-tile.t-blue { background: var(--blue); color: var(--white); }
+  .stat-tile.t-blue .stat-tile-lbl { color: var(--yellow); }
+  .stat-tile-lbl {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .stat-tile-num {
+    font-family: var(--font-display);
+    font-size: 22px;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .stats-section {
+    padding: 12px;
+    background: var(--white);
+  }
+  .mode-bar-track {
+    width: 100%;
+    height: 14px;
+    display: flex;
+    margin: 8px 0 6px;
+    background: var(--stone);
+  }
+  .health-slab {
+    padding: 12px;
+    background: var(--ink);
+    color: var(--white);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .health-slab .ok { color: var(--yellow); font-weight: 800; margin-top: 4px; }
+
+  /* ================= RIGHT WIDE OPEN LIVE MAP STAGE ================= */
+  #map-stage {
+    grid-row: 1 / 2;
+    grid-column: 2 / 3;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    background: var(--stone);
+    border: 1.5px solid var(--ink);
+    overflow: hidden;
+  }
+
+  #map {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    background: #E6E1D5;
+  }
+
+  .leaflet-tile-pane { filter: contrast(1.03) saturate(0.92); }
+  .leaflet-control-zoom { display: none; }
+  .leaflet-control-attribution {
+    background: rgba(247, 244, 235, 0.85) !important;
+    color: #555 !important;
+    font-family: var(--font-ui) !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    padding: 2px 7px !important;
+  }
+  .leaflet-control-attribution a { color: var(--ink) !important; }
+
+  #btn-toggle-spine {
+    position: absolute;
+    top: 14px; left: 14px;
+    z-index: 650;
+    background: var(--ink);
+    color: var(--yellow);
+    border: none;
+    padding: 8px 13px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  #btn-toggle-spine:hover { background: var(--orange); color: var(--ink); }
+
+  #cache-badge {
+    position: absolute;
+    top: 14px; right: 14px;
+    z-index: 640;
+    background: var(--ink);
+    color: var(--yellow);
+    padding: 6px 11px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    display: none;
+    pointer-events: none;
+  }
+  #cache-badge.visible { display: block; }
+
+  #collapsed-stamp {
+    position: absolute;
+    top: 14px; left: 78px;
+    z-index: 640;
+    display: none;
+    background: var(--orange);
+    pointer-events: auto;
+  }
+  .app-grid.spine-collapsed #collapsed-stamp { display: flex; align-items: stretch; }
+  .cs-city {
+    padding: 5px 14px;
+    font-family: var(--font-tall);
+    font-weight: 900;
+    font-size: 40px;
+    line-height: 0.85;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .cs-time {
+    background: var(--yellow);
+    padding: 6px 14px;
+    font-family: var(--font-display);
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  #day-pulse-bar {
+    position: absolute;
+    top: 0; left: 0;
+    height: 8px;
+    width: 100%;
+    background: var(--blue);
+    transform: scaleX(0);
+    transform-origin: left;
+    z-index: 760;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  #day-pulse-bar.gap { background: var(--orange); }
+  #day-pulse-bar.animate { animation: daySweep 0.65s cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes daySweep {
+    0% { transform: scaleX(0); opacity: 1; }
+    55% { transform: scaleX(1); opacity: 1; }
+    100% { transform: scaleX(1); opacity: 0; }
+  }
+
+  /* RESTING TOP-CENTER DAY STRIP — SINGLE CRISP FRAME */
+  #day-banner {
+    position: absolute;
+    top: 14px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 680;
+    display: flex;
+    align-items: stretch;
+    border: 2px solid var(--ink);
+    background: var(--white);
+    box-shadow: 0 4px 12px rgba(10, 10, 10, 0.14);
+    pointer-events: auto;
+    transition: opacity 0.14s ease;
+  }
+  #day-banner.muted-behind { opacity: 0; pointer-events: none; }
+  .banner-tag {
+    background: var(--ink);
+    color: var(--yellow);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+  .banner-date {
+    font-family: var(--font-display);
+    font-size: 18px;
+    padding: 6px 16px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 5X MASSIVE DAY-CHANGE POP-UP — SINGLE BOLD FRAME */
+  #day-mega-pop {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-22px) scale(0.76);
+    z-index: 740;
+    pointer-events: none;
+    opacity: 0;
+    display: flex;
+    align-items: stretch;
+    border: 3px solid var(--ink);
+    background: var(--yellow);
+    color: var(--ink);
+    box-shadow: 0 14px 34px rgba(10, 10, 10, 0.28);
+    max-width: calc(100% - 80px);
+    will-change: transform, opacity;
+    transition: transform 0.15s cubic-bezier(0.16, 1.25, 0.3, 1), opacity 0.13s ease;
+  }
+  #day-mega-pop.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0px) scale(1);
+  }
+  #day-mega-pop.is-leap { background: var(--orange); }
+  .mega-left {
+    background: var(--ink);
+    color: var(--yellow);
+    padding: 14px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    white-space: nowrap;
+  }
+  #day-mega-pop.is-leap .mega-left { color: var(--orange); }
+  .mega-kicker {
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--white);
+    margin-bottom: 2px;
+  }
+  .mega-daynum {
+    font-family: var(--font-tall);
+    font-weight: 900;
+    font-size: clamp(72px, 11vh, 118px);
+    line-height: 0.78;
+    text-transform: uppercase;
+  }
+  .mega-main {
+    padding: 14px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mega-date {
+    font-family: var(--font-tall);
+    font-weight: 900;
+    font-size: clamp(92px, 14.5vh, 152px);
+    line-height: 0.76;
+    text-transform: uppercase;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #map-stop-tooltip {
+    position: absolute;
+    z-index: 720;
+    pointer-events: none;
+    display: none;
+    background: var(--ink);
+    color: var(--yellow);
+    padding: 6px 11px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  #map-bottom-controls {
+    position: absolute;
+    left: 14px; bottom: 14px;
+    z-index: 650;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+  }
+  #zoom-controls {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    border: 1.5px solid var(--ink);
+    background: var(--white);
+    box-shadow: 0 3px 10px rgba(10, 10, 10, 0.14);
+  }
+  #zoom-controls button {
+    min-width: 44px;
+    height: 36px;
+    padding: 0 8px;
+    border: none;
+    border-bottom: 1px solid rgba(10, 10, 10, 0.16);
+    background: var(--white);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #zoom-controls button:last-child { border-bottom: none; }
+  #zoom-controls button:hover { background: var(--yellow); }
+  #zoom-controls button.z-word {
+    background: var(--cream);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  #zoom-controls button.z-word:hover { background: var(--blue); color: var(--white); }
+  #zoom-controls button.z-word.active-orange { background: var(--orange); color: var(--ink); }
+
+  #map-play-bar {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: stretch;
+    border: 1.5px solid var(--ink);
+    background: var(--white);
+    box-shadow: 0 3px 10px rgba(10, 10, 10, 0.14);
+  }
+  #map-play-bar .map-play-btn {
+    height: 44px;
+    border: none;
+    border-right: 1px solid rgba(10, 10, 10, 0.18);
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 0 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.1s, color 0.1s;
+  }
+  #map-play-bar .map-play-btn:last-child { border-right: none; }
+  #map-play-bar .map-play-btn:hover { background: var(--yellow); }
+  #map-play-bar #btn-play {
+    min-width: 96px;
+    background: var(--orange);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 13px;
+    padding: 0 18px;
+  }
+  #map-play-bar #btn-play:hover,
+  #map-play-bar #btn-play.playing { background: var(--ink); color: var(--yellow); }
+
+  /* ================= BOTTOM TIMELINE DECK (PURE FULL-WIDTH TIMELINE SLIDER) ================= */
+  #bottom-deck {
+    grid-row: 2 / 3;
+    grid-column: 1 / -1;
+    border: 1.5px solid var(--ink);
+    background: var(--yellow);
+    display: flex;
+    flex-direction: column;
+    contain: layout style;
+  }
+
+  .ruler-wrap {
+    padding: 6px 14px 8px;
+    background: var(--yellow);
+  }
+  .ruler-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 5px;
+  }
+  .ruler-meta-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .ruler-years {
+    position: relative;
+    flex: 1;
+    height: 16px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink);
+    overflow: hidden;
+  }
+  .ruler-year-mark {
+    position: absolute;
+    top: 0;
+    transform: translateX(-2px);
+    white-space: nowrap;
+  }
+  #day-strip-canvas {
+    width: 100%;
+    height: 28px;
+    display: block;
+    cursor: ew-resize;
+    border: 1.5px solid var(--ink);
+    background: var(--cream);
+    touch-action: none;
+  }
+  #day-strip-tooltip {
+    position: fixed;
+    background: var(--ink);
+    color: var(--yellow);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 10px;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 2000;
+    display: none;
+  }
+
+  .deck-legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .legend-sq {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    vertical-align: -1px;
+  }
+
+  .owner-tag {
+    font-family: var(--font-tall);
+    font-weight: 900;
+    font-size: 20px;
+    line-height: 0.85;
+    color: var(--ink);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .version-tag {
+    background: var(--ink);
+    color: var(--yellow);
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 7px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    letter-spacing: 0;
+  }
+
+  #file-input { display: none; }
+
+  @media (max-width: 960px) {
+    #app-shell { padding: 6px; }
+    .app-grid { grid-template-columns: 300px 1fr; gap: 6px; }
+    .poster-frame { grid-template-columns: 1fr; }
+    .poster-art-slab { display: none; }
+    .deck-legend { display: none; }
+  }
+  @media (max-width: 680px) {
+    .app-grid { grid-template-columns: 0px 1fr; column-gap: 0; }
+    .app-grid:not(.spine-collapsed) #left-spine {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: min(330px, 90vw);
+      z-index: 800;
+      padding: 8px;
+      box-shadow: 8px 0 28px rgba(10, 10, 10, 0.25);
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     1. GEOMETRIC POSTER DROP / LANDING SCREEN
+     ============================================================ -->
+<div id="drop-overlay">
+  <div class="poster-frame">
+    <div class="poster-hero-slab">
+      <div class="poster-giant-title">TIME<span class="white-cut">LINE</span></div>
+      <div class="poster-issue-tag">
+        GOOGLE TIMELINE<br>
+        TOPO MAP<br>
+        LOCAL
+      </div>
+    </div>
+
+    <div class="poster-art-slab">
+      <svg class="poster-svg-art" viewBox="0 0 600 520" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="0" width="600" height="520" fill="#FF5A00"/>
+        <rect x="0" y="70" width="158" height="310" fill="#FBD043"/>
+        <g fill="#0A0A0A">
+          <rect x="14" y="150" width="12" height="230"/>
+          <rect x="38" y="150" width="12" height="230"/>
+          <rect x="62" y="150" width="12" height="230"/>
+          <rect x="86" y="150" width="12" height="230"/>
+          <rect x="110" y="150" width="12" height="230"/>
+          <rect x="134" y="150" width="12" height="230"/>
+          <rect x="14" y="88" width="14" height="16"/>
+          <rect x="44" y="88" width="14" height="16"/>
+          <rect x="74" y="88" width="14" height="16"/>
+          <rect x="104" y="88" width="14" height="16"/>
+          <rect x="134" y="88" width="14" height="16"/>
+          <rect x="14" y="118" width="14" height="14" fill="#FF5A00"/>
+          <rect x="44" y="118" width="14" height="14" fill="#FF5A00"/>
+          <rect x="74" y="118" width="14" height="14" fill="#FF5A00"/>
+          <rect x="104" y="118" width="14" height="14" fill="#FF5A00"/>
+          <rect x="134" y="118" width="14" height="14" fill="#FF5A00"/>
+        </g>
+        <rect x="0" y="255" width="76" height="125" fill="#FF5A00"/>
+        <rect x="24" y="286" width="28" height="58" fill="#DBD6CA"/>
+
+        <circle cx="272" cy="74" r="56" fill="#FFFFFF"/>
+        <path d="M232 390 L232 95 A40 40 0 0 1 312 95 L312 390 Z" fill="#DBD6CA"/>
+        <rect x="264" y="96" width="16" height="230" rx="8" fill="#0A0A0A"/>
+
+        <rect x="358" y="82" width="60" height="200" fill="#FFFFFF"/>
+        <rect x="358" y="96" width="60" height="50" fill="#0070F3"/>
+        <path d="M418 96 Q442 78 466 96 T514 96 T562 96 T600 96 L600 205 L418 205 Z" fill="#FBD043"/>
+        <rect x="418" y="198" width="182" height="72" fill="#DBD6CA"/>
+        <rect x="418" y="264" width="182" height="32" fill="#0A0A0A"/>
+        <rect x="418" y="296" width="182" height="66" fill="#FBD043"/>
+        <rect x="418" y="362" width="182" height="34" fill="#0070F3"/>
+        <rect x="418" y="396" width="182" height="54" fill="#FF5A00"/>
+
+        <polygon points="100,450 312,248 358,248 358,450" fill="#FBD043"/>
+        <rect x="312" y="248" width="32" height="162" fill="#0070F3"/>
+        <rect x="344" y="248" width="44" height="162" fill="#0A0A0A"/>
+
+        <circle cx="256" cy="364" r="16" fill="#FFFFFF"/>
+        <circle cx="290" cy="364" r="16" fill="#FF5A00"/>
+        <polygon points="236,396 256,376 274,396" fill="#0070F3"/>
+        <polygon points="274,396 290,376 308,396" fill="#0A0A0A"/>
+        <polygon points="88,408 398,408 378,450 120,450" fill="#FFFFFF"/>
+        <polygon points="130,432 355,432 346,450 138,450" fill="#DBD6CA"/>
+
+        <rect x="72" y="450" width="346" height="70" fill="#0A0A0A"/>
+        <path d="M72 472 Q96 456 120 472 T168 472 T216 472 T264 472 T312 472 T360 472 T418 472" fill="none" stroke="#0070F3" stroke-width="11"/>
+        <path d="M72 500 Q96 484 120 500 T168 500 T216 500 T264 500 T312 500 T360 500 T418 500" fill="none" stroke="#0070F3" stroke-width="11"/>
+
+        <path d="M0 520 L0 450 A72 72 0 0 1 72 520 Z" fill="#FBD043"/>
+
+        <rect x="418" y="450" width="182" height="70" fill="#FBD043"/>
+        <polygon points="418,450 448,520 418,520" fill="#0A0A0A"/>
+        <polygon points="448,450 478,520 448,520" fill="#FF5A00"/>
+        <polygon points="478,450 508,520 478,520" fill="#0070F3"/>
+        <polygon points="508,450 538,520 508,520" fill="#FFFFFF"/>
+        <polygon points="538,450 568,520 538,520" fill="#DBD6CA"/>
+        <polygon points="568,450 600,520 568,520" fill="#0A0A0A"/>
+      </svg>
+    </div>
+
+    <div class="poster-drop-slab">
+      <div id="drop-zone">
+        <div class="drop-headline-row">
+          <div class="drop-text-col">
+            <span class="drop-kicker">CLICK OR DROP</span>
+            <div class="drop-headline">DROP YOUR<br>TIMELINE.JSON<br>HERE</div>
+            <div class="drop-sub">
+              Click anywhere in this area or drop your Android, iPhone, or Google Takeout file. Preloads topo map tiles and plays back multi-year history at 60fps.
+            </div>
+          </div>
+
+          <!-- MINIMAL GEOMETRIC CLICK ILLUSTRATION (Square appears ONLY on touchdown!) -->
+          <svg class="cursor-art" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Crisp expanding geometric square frame (only on click!) -->
+            <rect class="cursor-click-frame" x="42" y="42" width="64" height="64" fill="none" stroke="#FF5A00" stroke-width="5"/>
+            <!-- Crisp solid yellow + orange press square right at click point (only on touchdown!) -->
+            <g class="cursor-click-sq">
+              <rect class="cursor-sq-outer" x="52" y="52" width="44" height="44" fill="#FBD043"/>
+              <rect x="65" y="65" width="18" height="18" fill="#FF5A00"/>
+            </g>
+
+            <!-- Clean, oversized flat geometric pointer -->
+            <g class="cursor-pointer-group">
+              <polygon points="74,74 206,124 148,146 184,196 158,214 122,164 88,208" fill="#0A0A0A"/>
+              <polygon points="74,74 206,124 148,146 122,126" fill="#0070F3"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div id="loading-bar-wrap">
+        <div class="loading-head">
+          <span id="loading-status-text">LOADING ARCHIVE...</span>
+          <button id="btn-skip-preload" type="button">START NOW</button>
+        </div>
+        <div class="loading-track"><div id="loading-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="poster-footer">
+      <div class="footer-keys">
+        <span><b>SPACE</b>Play</span>
+        <span><b>ARROWS</b>Change Day</span>
+        <span><b>/</b>Search</span>
+        <span><b>F</b>Fit Day</span>
+      </div>
+      <div class="footer-brand">
+        <span class="footer-ver">V6.2</span>
+        <span class="footer-owner">SHION SAITO</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="file-input" accept=".json,application/json" />
+
+<!-- ============================================================
+     2. ACTIVE APPLICATION SHELL
+     ============================================================ -->
+<div id="app-shell">
+  <div class="app-grid" id="app-grid">
+
+    <!-- LEFT SPINE: 3 SEPARATED GRAPHIC BOXES -->
+    <aside id="left-spine">
+
+      <!-- BOX 1: LIVE LOCATION & TIME OF DAY ONLY -->
+      <section class="module-box">
+        <div class="slab-city">
+          <div class="city-meta-bar">
+            <span id="region-display">LOCATION</span>
+            <span id="mode-display">STOPPED</span>
+          </div>
+          <div id="city-fit-wrap">
+            <div id="city-display">READY</div>
+          </div>
+        </div>
+        <div class="slab-clock">
+          <div id="time-display">00:00</div>
+          <div id="date-display">--/--/-- ---</div>
+        </div>
+      </section>
+
+      <!-- BOX 2: CLEARLY SEPARATED SETTINGS BOX -->
+      <section class="module-box">
+        <div class="settings-head">
+          <span>SETTINGS</span>
+          <span class="sh-sub" id="settings-zoom-status">FOLLOW ON</span>
+        </div>
+        <div class="slab-controls">
+          <button class="cmd-tile active-blue" id="btn-autocam" title="Follow playback automatically (C)">FOLLOW ON</button>
+          <button class="cmd-tile" id="btn-show-all" title="Show every trip in the entire timeline at once (A)">SHOW ALL</button>
+          <button class="cmd-tile active-black" id="btn-trail-mode" title="Keep past trails visible or show today only (B)">BUILD UP</button>
+          <button class="cmd-tile tile-stone" id="btn-reload" title="Open another Timeline.json">OPEN FILE</button>
+        </div>
+        <div class="zoom-picker-block">
+          <div class="zoom-picker-top">
+            <span>FOLLOW ZOOM</span>
+            <span id="screen-km-readout">SCREEN ~14 KM</span>
+          </div>
+          <div class="zoom-choices" id="zoom-choices">
+            <button class="zoom-choice-btn active-auto" data-z="auto" type="button">
+              <span class="zc-name">AUTO</span>
+              <span class="zc-km" id="auto-scale-sub">FIT DAY</span>
+            </button>
+            <button class="zoom-choice-btn" data-z="15" type="button">
+              <span class="zc-name">STREET</span>
+              <span class="zc-km" data-km-for="15">3.8KM</span>
+            </button>
+            <button class="zoom-choice-btn" data-z="13" type="button">
+              <span class="zc-name">CITY</span>
+              <span class="zc-km" data-km-for="13">15KM</span>
+            </button>
+            <button class="zoom-choice-btn" data-z="11" type="button">
+              <span class="zc-name">METRO</span>
+              <span class="zc-km" data-km-for="11">60KM</span>
+            </button>
+            <button class="zoom-choice-btn" data-z="9" type="button">
+              <span class="zc-name">REGION</span>
+              <span class="zc-km" data-km-for="9">240KM</span>
+            </button>
+          </div>
+        </div>
+        <div class="spine-strip-block">
+          <div class="spine-strip-label"><span>SPEED</span></div>
+          <div class="spine-btn-grid" id="speed-group" title="Playback speed ([ or ])">
+            <button class="deck-btn" data-speed="1">1H/S</button>
+            <button class="deck-btn active" data-speed="4">4H/S</button>
+            <button class="deck-btn" data-speed="8">8H/S</button>
+            <button class="deck-btn" data-speed="12">12H/S</button>
+            <button class="deck-btn" data-speed="24">1D/S</button>
+            <button class="deck-btn" data-speed="72">3D/S</button>
+            <button class="deck-btn" data-speed="240">10D/S</button>
+          </div>
+        </div>
+        <div class="spine-strip-block">
+          <div class="spine-strip-label"><span>YEAR &amp; RANGE</span></div>
+          <div class="spine-btn-flex" id="range-group" title="Filter by year or recent days"></div>
+        </div>
+      </section>
+
+      <!-- BOX 3: ARCHIVE, SEARCH, DAY LOG, TRIPS & STATS -->
+      <section class="module-box module-grow">
+        <div class="slab-search">
+          <input type="text" id="search-input" placeholder="Search city, country, or date" autocomplete="off" />
+          <button id="search-clear" title="Clear">X</button>
+          <div id="search-results"></div>
+        </div>
+        <div class="slab-tabs">
+          <button class="tab-btn active" data-tab="log">DAY LOG</button>
+          <button class="tab-btn" data-tab="trips">TRIPS</button>
+          <button class="tab-btn" data-tab="stats">STATS</button>
+        </div>
+        <div id="spine-body"></div>
+      </section>
+
+    </aside>
+
+    <!-- RIGHT WIDE-OPEN LIVE MAP STAGE -->
+    <main id="map-stage">
+      <div id="day-pulse-bar"></div>
+      <div id="map"></div>
+
+      <button id="btn-toggle-spine" title="Hide or show side panel (L)">HIDE</button>
+      <div id="cache-badge">CACHING MAPS</div>
+
+      <div id="collapsed-stamp">
+        <div class="cs-city" id="cs-city">---</div>
+        <div class="cs-time" id="cs-time">00:00</div>
+      </div>
+
+      <!-- Resting Top-Center Day Strip: DAY NUMBER + DD/MM/YY ONLY -->
+      <div id="day-banner">
+        <span class="banner-tag" id="banner-day-num">DAY 1</span>
+        <span class="banner-date" id="banner-date">--/--/--</span>
+      </div>
+
+      <!-- 5X MASSIVE DAY-CHANGE POP-UP: DAY NUMBER + DD/MM/YY ONLY -->
+      <div id="day-mega-pop">
+        <div class="mega-left">
+          <span class="mega-kicker" id="mega-kicker">NEW DAY</span>
+          <span class="mega-daynum" id="mega-daynum">DAY 1</span>
+        </div>
+        <div class="mega-main">
+          <div class="mega-date" id="mega-date">14/08/24</div>
+        </div>
+      </div>
+
+      <div id="map-stop-tooltip"></div>
+
+      <div id="map-bottom-controls">
+        <div id="zoom-controls">
+          <button id="btn-zoom-in" title="Zoom in">+</button>
+          <button id="btn-zoom-out" title="Zoom out">-</button>
+          <button id="btn-fit-day" class="z-word" title="Fit current day (F)">DAY</button>
+          <button id="btn-fit-all" class="z-word" title="Show entire timeline (A)">ALL</button>
+        </div>
+        <div id="map-play-bar">
+          <button class="map-play-btn" id="btn-prev-day" title="Previous day (Left arrow)">PREV</button>
+          <button class="map-play-btn" id="btn-play" title="Play or Pause (Space)">PLAY</button>
+          <button class="map-play-btn" id="btn-next-day" title="Next day (Right arrow)">NEXT</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM BARCODE TIMELINE DECK (PURE FULL-WIDTH TIMELINE SLIDER) -->
+    <footer id="bottom-deck">
+      <div class="ruler-wrap">
+        <div class="ruler-top">
+          <div class="ruler-years" id="ruler-years"></div>
+          <div class="ruler-meta-right">
+            <div class="deck-legend">
+              <span><i class="legend-sq" style="background:#0070F3;"></i>TODAY</span>
+              <span><i class="legend-sq" style="background:#0A0A0A;"></i>PAST</span>
+              <span><i class="legend-sq" style="background:#FF5A00;"></i>FLIGHT</span>
+            </div>
+            <span class="version-tag" title="Timeline Viewer Version">V6.2</span>
+            <span class="owner-tag">SHION SAITO</span>
+          </div>
+        </div>
+        <canvas id="day-strip-canvas" height="28"></canvas>
+      </div>
+    </footer>
+
+  </div>
+</div>
+
+<div id="day-strip-tooltip"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     0. CENTRALIZED STATE
+     ============================================================ */
+  const TOPO_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}';
+  const PI = Math.PI;
+  const DEG2RAD = PI / 180;
+  const FOLLOW_ZOOMS = [15, 13, 11, 9];
+  const ZOOM_NAMES = { 15: 'STREET', 13: 'CITY', 11: 'METRO', 9: 'REGION' };
+
+  const state = {
+    fullTimeline: null,
+    timeline: null,
+    fileName: 'Timeline.json',
+    activeFilter: 'ALL',
+    activeTab: 'log',
+    currentDayIdx: 0,
+    currentMs: 0,
+    playing: false,
+    speedHoursPerSec: 4,
+    autoCam: true,
+    followZoomMode: 'auto', // 'auto' or 'manual'
+    followZoomLevel: 13,
+    buildUpMode: true,
+    showAllMode: false,
+    lastFrameTime: 0,
+    pulsePhase: 0,
+
+    camLat: 35.6762,
+    camLng: 139.6503,
+    camZoom: 13,
+    camInitialized: false,
+    isZooming: false,
+    programmaticZoom: false,
+    suppressMoveRender: false,
+    userZoomLockUntil: 0,
+    lastZoomChangeMs: 0,
+    loopRunning: false,
+    rafId: 0,
+    lastPausedDraw: 0,
+
+    activeSegIdx: 0,
+    activePtIdx: 0,
+    curLat: 35.6762,
+    curLng: 139.6503,
+    curMode: 'STOPPED',
+    curIsMoving: false,
+    curDistKm: 0,
+    lastBannerDayIdx: -1,
+    renderedStops: [],
+    hoveredStopSegId: null,
+    searchCycleMap: new Map()
+  };
+
+  const domCache = {
+    city: '', region: '', mode: '', modeCls: '',
+    time: '', minBucket: -1, date: '', screenKm: ''
+  };
+
+  /* ============================================================
+     1. MERCATOR PROJECTION & OFFLINE GAZETTEER
+     ============================================================ */
+  function latLngToUnitMercator(lat, lng) {
+    const x = (lng + 180) / 360;
+    const clampedLat = lat > 85.0511 ? 85.0511 : (lat < -85.0511 ? -85.0511 : lat);
+    const sinLat = Math.sin(clampedLat * DEG2RAD);
+    const y = 0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * PI);
+    return [x, y];
+  }
+
+  function formatKmWidth(km) {
+    if (km >= 100) return `${Math.round(km / 10) * 10}KM`;
+    if (km >= 10) return `${Math.round(km)}KM`;
+    return `${km.toFixed(1)}KM`;
+  }
+
+  function computeScreenWidthKmAt(lat, zoom, widthPx) {
+    const metersPerPx = (156543.03392 * Math.cos(Math.abs(lat) * DEG2RAD)) / Math.pow(2, zoom);
+    return Math.max(0.2, (widthPx * metersPerPx) / 1000);
+  }
+
+  const GAZETTEER = [
+    ['Shibuya, Tokyo', 'Japan', 35.6595, 139.7004, 4.5],
+    ['Shinjuku, Tokyo', 'Japan', 35.6938, 139.7034, 4.5],
+    ['Setagaya, Tokyo', 'Japan', 35.6466, 139.6532, 5.5],
+    ['Minato, Tokyo', 'Japan', 35.6581, 139.7514, 4.5],
+    ['Roppongi, Tokyo', 'Japan', 35.6628, 139.7314, 2.5],
+    ['Ginza, Tokyo', 'Japan', 35.6717, 139.7649, 3.5],
+    ['Asakusa, Tokyo', 'Japan', 35.7148, 139.7967, 3.5],
+    ['Ueno, Tokyo', 'Japan', 35.7141, 139.7774, 3.5],
+    ['Akihabara, Tokyo', 'Japan', 35.6984, 139.7731, 2.5],
+    ['Shinagawa, Tokyo', 'Japan', 35.6284, 139.7387, 4.0],
+    ['Odaiba, Tokyo', 'Japan', 35.6267, 139.7753, 4.0],
+    ['Ikebukuro, Tokyo', 'Japan', 35.7295, 139.7109, 4.5],
+    ['Meguro, Tokyo', 'Japan', 35.6340, 139.7158, 3.5],
+    ['Nakano, Tokyo', 'Japan', 35.7074, 139.6638, 4.0],
+    ['Kichijoji, Tokyo', 'Japan', 35.7031, 139.5798, 4.5],
+    ['Chofu, Tokyo', 'Japan', 35.6506, 139.5407, 5.5],
+    ['Fuchu, Tokyo', 'Japan', 35.6689, 139.4776, 6.0],
+    ['Tachikawa, Tokyo', 'Japan', 35.6980, 139.4138, 7.0],
+    ['Hachioji, Tokyo', 'Japan', 35.6664, 139.3160, 11],
+    ['Machida, Tokyo', 'Japan', 35.5467, 139.4386, 8.0],
+    ['Haneda, Tokyo', 'Japan', 35.5494, 139.7798, 6.5],
+    ['Tokyo', 'Japan', 35.6762, 139.6503, 28],
+    ['Narita', 'Japan', 35.7720, 140.3929, 14],
+    ['Funabashi', 'Japan', 35.6947, 139.9826, 9],
+    ['Kashiwa', 'Japan', 35.8676, 139.9757, 10],
+    ['Kawasaki', 'Japan', 35.5308, 139.7029, 8],
+    ['Yokohama', 'Japan', 35.4437, 139.6380, 18],
+    ['Fujisawa', 'Japan', 35.3391, 139.4910, 9],
+    ['Kamakura', 'Japan', 35.3192, 139.5467, 10],
+    ['Odawara', 'Japan', 35.2646, 139.1522, 11],
+    ['Atami', 'Japan', 35.0962, 139.0717, 10],
+    ['Urayasu', 'Japan', 35.6329, 139.8804, 6],
+    ['Kawagoe', 'Japan', 35.9251, 139.4858, 10],
+    ['Tokorozawa', 'Japan', 35.7995, 139.4689, 10],
+    ['Kumagaya', 'Japan', 36.1473, 139.3886, 12],
+    ['Saitama', 'Japan', 35.8617, 139.6455, 18],
+    ['Chiba', 'Japan', 35.6074, 140.1065, 22],
+    ['Tsukuba', 'Japan', 36.0835, 140.0764, 14],
+    ['Gotemba', 'Japan', 35.3088, 138.9347, 14],
+    ['Hakone', 'Japan', 35.2324, 139.1069, 12],
+    ['Nikko', 'Japan', 36.7580, 139.5988, 18],
+    ['Karuizawa', 'Japan', 36.3489, 138.5970, 14],
+    ['Takasaki', 'Japan', 36.3219, 139.0033, 16],
+    ['Kofu', 'Japan', 35.6621, 138.5683, 16],
+    ['Hamamatsu', 'Japan', 34.7108, 137.7261, 20],
+    ['Shizuoka', 'Japan', 34.9756, 138.3828, 30],
+    ['Nasu, Tochigi', 'Japan', 37.0195, 140.1208, 28],
+    ['Utsunomiya', 'Japan', 36.5551, 139.8828, 22],
+    ['Ibaraki', 'Japan', 36.3418, 140.4468, 35],
+    ['Niigata', 'Japan', 37.9162, 139.0364, 24],
+    ['Nagano', 'Japan', 36.6485, 138.1942, 35],
+    ['Matsumoto', 'Japan', 36.2380, 137.9720, 25],
+    ['Takayama', 'Japan', 36.1461, 137.2522, 18],
+    ['Nagoya', 'Japan', 35.1815, 136.9066, 26],
+    ['Gamagori', 'Japan', 34.8266, 137.2194, 14],
+    ['Kyoto', 'Japan', 35.0116, 135.7681, 20],
+    ['Osaka', 'Japan', 34.6937, 135.5023, 24],
+    ['Kobe', 'Japan', 34.6901, 135.1956, 18],
+    ['Himeji', 'Japan', 34.8151, 134.6853, 16],
+    ['Nara', 'Japan', 34.6851, 135.8048, 16],
+    ['Hiroshima', 'Japan', 34.3853, 132.4553, 26],
+    ['Onomichi', 'Japan', 34.4089, 133.2050, 16],
+    ['Okayama', 'Japan', 34.6551, 133.9195, 22],
+    ['Matsuyama', 'Japan', 33.8392, 132.7657, 18],
+    ['Takamatsu', 'Japan', 34.3428, 134.0466, 18],
+    ['Fukuoka', 'Japan', 33.5902, 130.4017, 26],
+    ['Nagasaki', 'Japan', 32.7503, 129.8777, 18],
+    ['Kumamoto', 'Japan', 32.8031, 130.7079, 20],
+    ['Kagoshima', 'Japan', 31.5966, 130.5571, 22],
+    ['Sapporo', 'Japan', 43.0618, 141.3545, 30],
+    ['Otaru', 'Japan', 43.1907, 140.9947, 14],
+    ['Hakodate', 'Japan', 41.7687, 140.7288, 18],
+    ['Sendai', 'Japan', 38.2682, 140.8694, 26],
+    ['Hachinohe', 'Japan', 40.5123, 141.4884, 24],
+    ['Aomori', 'Japan', 40.8222, 140.7474, 30],
+    ['Kanazawa', 'Japan', 36.5613, 136.6562, 22],
+    ['Naha, Okinawa', 'Japan', 26.2124, 127.6809, 25],
+    ['Oxford', 'United Kingdom', 51.7520, -1.2577, 16],
+    ['Thame', 'United Kingdom', 51.7478, -0.9765, 10],
+    ['Heathrow, London', 'United Kingdom', 51.4700, -0.4543, 8],
+    ['London', 'United Kingdom', 51.5072, -0.1276, 30],
+    ['Cambridge', 'United Kingdom', 52.2053, 0.1218, 16],
+    ['Brighton', 'United Kingdom', 50.8225, -0.1372, 14],
+    ['Bath', 'United Kingdom', 51.3758, -2.3599, 14],
+    ['Bristol', 'United Kingdom', 51.4545, -2.5879, 18],
+    ['Cardiff', 'United Kingdom', 51.4816, -3.1791, 18],
+    ['Southampton', 'United Kingdom', 50.9097, -1.4044, 16],
+    ['Reading', 'United Kingdom', 51.4543, -0.9781, 12],
+    ['Windsor', 'United Kingdom', 51.4839, -0.6044, 10],
+    ['Birmingham', 'United Kingdom', 52.4862, -1.8904, 22],
+    ['Nottingham', 'United Kingdom', 52.9548, -1.1581, 18],
+    ['York', 'United Kingdom', 53.9591, -1.0815, 16],
+    ['Leeds', 'United Kingdom', 53.8008, -1.5491, 18],
+    ['Manchester', 'United Kingdom', 53.4808, -2.2426, 22],
+    ['Liverpool', 'United Kingdom', 53.4084, -2.9916, 18],
+    ['Newcastle', 'United Kingdom', 54.9783, -1.6178, 18],
+    ['Edinburgh', 'United Kingdom', 55.9533, -3.1883, 20],
+    ['Glasgow', 'United Kingdom', 55.8642, -4.2518, 20],
+    ['Inverness', 'United Kingdom', 57.4778, -4.2247, 20],
+    ['Belfast', 'United Kingdom', 54.5973, -5.9301, 20],
+    ['Paris', 'France', 48.8566, 2.3522, 28],
+    ['Versailles', 'France', 48.8014, 2.1301, 10],
+    ['Marne-la-Vallee', 'France', 48.8674, 2.7836, 10],
+    ['Lille', 'France', 50.6292, 3.0573, 18],
+    ['Strasbourg', 'France', 48.5734, 7.7521, 18],
+    ['Lyon', 'France', 45.7640, 4.8357, 22],
+    ['Chamonix', 'France', 45.9237, 6.8694, 14],
+    ['Grenoble', 'France', 45.1885, 5.7245, 18],
+    ['Marseille', 'France', 43.2965, 5.3698, 22],
+    ['Cannes', 'France', 43.5528, 7.0174, 12],
+    ['Nice', 'France', 43.7102, 7.2620, 18],
+    ['Monaco', 'Monaco', 43.7384, 7.4246, 7],
+    ['Toulouse', 'France', 43.6047, 1.4442, 22],
+    ['Bordeaux', 'France', 44.8378, -0.5792, 22],
+    ['Nantes', 'France', 47.2184, -1.5536, 20],
+    ['Montpellier', 'France', 43.6108, 3.8767, 18],
+    ['Genova', 'Italy', 44.4056, 8.9463, 22],
+    ['Savona', 'Italy', 44.3091, 8.4772, 14],
+    ['Sanremo', 'Italy', 43.8159, 7.7760, 14],
+    ['La Spezia', 'Italy', 44.1025, 9.8241, 16],
+    ['Turin', 'Italy', 45.0703, 7.6869, 24],
+    ['Milan', 'Italy', 45.4642, 9.1900, 26],
+    ['Como', 'Italy', 45.8081, 9.0852, 14],
+    ['Bergamo', 'Italy', 45.6983, 9.6773, 16],
+    ['Verona', 'Italy', 45.4384, 10.9916, 18],
+    ['Venice', 'Italy', 45.4408, 12.3155, 18],
+    ['Trieste', 'Italy', 45.6495, 13.7768, 16],
+    ['Bolzano', 'Italy', 46.4983, 11.3548, 18],
+    ['Bologna', 'Italy', 44.4949, 11.3426, 20],
+    ['Parma', 'Italy', 44.8015, 10.3279, 16],
+    ['Pisa', 'Italy', 43.7228, 10.4017, 16],
+    ['Florence', 'Italy', 43.7696, 11.2558, 20],
+    ['Siena', 'Italy', 43.3188, 11.3308, 16],
+    ['Perugia', 'Italy', 43.1107, 12.3908, 18],
+    ['Rome', 'Italy', 41.9028, 12.4964, 28],
+    ['Naples', 'Italy', 40.8518, 14.2681, 24],
+    ['Amalfi', 'Italy', 40.6340, 14.6027, 14],
+    ['Bari', 'Italy', 41.1171, 16.8719, 20],
+    ['Palermo', 'Italy', 38.1157, 13.3615, 22],
+    ['Catania', 'Italy', 37.5079, 15.0830, 20],
+    ['Cagliari', 'Italy', 39.2238, 9.1217, 22],
+    ['Frankfurt', 'Germany', 50.1109, 8.6821, 24],
+    ['Heidelberg', 'Germany', 49.3988, 8.6724, 16],
+    ['Cologne', 'Germany', 50.9375, 6.9603, 22],
+    ['Dusseldorf', 'Germany', 51.2277, 6.7735, 18],
+    ['Berlin', 'Germany', 52.5200, 13.4050, 30],
+    ['Munich', 'Germany', 48.1351, 11.5820, 26],
+    ['Nuremberg', 'Germany', 49.4521, 11.0767, 20],
+    ['Hamburg', 'Germany', 53.5511, 9.9937, 24],
+    ['Stuttgart', 'Germany', 48.7758, 9.1829, 20],
+    ['Dresden', 'Germany', 51.0504, 13.7373, 20],
+    ['Leipzig', 'Germany', 51.3397, 12.3731, 20],
+    ['Amsterdam', 'Netherlands', 52.3676, 4.9041, 22],
+    ['Rotterdam', 'Netherlands', 51.9244, 4.4777, 18],
+    ['The Hague', 'Netherlands', 52.0705, 4.3007, 14],
+    ['Utrecht', 'Netherlands', 52.0907, 5.1214, 14],
+    ['Brussels', 'Belgium', 50.8503, 4.3517, 20],
+    ['Antwerp', 'Belgium', 51.2194, 4.4025, 16],
+    ['Bruges', 'Belgium', 51.2093, 3.2247, 14],
+    ['Ghent', 'Belgium', 51.0543, 3.7174, 14],
+    ['Luxembourg', 'Luxembourg', 49.6116, 6.1319, 16],
+    ['Helsinki', 'Finland', 60.1699, 24.9384, 24],
+    ['Tampere', 'Finland', 61.4978, 23.7610, 20],
+    ['Turku', 'Finland', 60.4518, 22.2666, 20],
+    ['Rovaniemi', 'Finland', 66.5039, 25.7294, 24],
+    ['Tallinn', 'Estonia', 59.4370, 24.7536, 20],
+    ['Riga', 'Latvia', 56.9496, 24.1052, 22],
+    ['Vilnius', 'Lithuania', 54.6872, 25.2797, 22],
+    ['Stockholm', 'Sweden', 59.3293, 18.0686, 28],
+    ['Gothenburg', 'Sweden', 57.7089, 11.9746, 22],
+    ['Malmo', 'Sweden', 55.6050, 13.0038, 18],
+    ['Copenhagen', 'Denmark', 55.6761, 12.5683, 22],
+    ['Aarhus', 'Denmark', 56.1629, 10.2039, 18],
+    ['Oslo', 'Norway', 59.9139, 10.7522, 22],
+    ['Bergen', 'Norway', 60.3913, 5.3221, 20],
+    ['Tromso', 'Norway', 69.6492, 18.9553, 22],
+    ['Reykjavik', 'Iceland', 64.1466, -21.9426, 24],
+    ['Zurich', 'Switzerland', 47.3769, 8.5417, 22],
+    ['Basel', 'Switzerland', 47.5596, 7.5886, 16],
+    ['Bern', 'Switzerland', 46.9480, 7.4474, 16],
+    ['Lucerne', 'Switzerland', 47.0502, 8.3093, 14],
+    ['Interlaken', 'Switzerland', 46.6863, 7.8632, 16],
+    ['Geneva', 'Switzerland', 46.2044, 6.1432, 18],
+    ['Lugano', 'Switzerland', 46.0037, 8.9511, 14],
+    ['Vienna', 'Austria', 48.2082, 16.3738, 24],
+    ['Salzburg', 'Austria', 47.8095, 13.0550, 18],
+    ['Innsbruck', 'Austria', 47.2692, 11.4041, 18],
+    ['Prague', 'Czechia', 50.0755, 14.4378, 22],
+    ['Barcelona', 'Spain', 41.3874, 2.1686, 24],
+    ['Madrid', 'Spain', 40.4168, -3.7038, 26],
+    ['Valencia', 'Spain', 39.4699, -0.3763, 20],
+    ['Seville', 'Spain', 37.3891, -5.9845, 22],
+    ['Malaga', 'Spain', 36.7213, -4.4214, 20],
+    ['Bilbao', 'Spain', 43.2630, -2.9350, 18],
+    ['Palma', 'Spain', 39.5696, 2.6502, 18],
+    ['Lisbon', 'Portugal', 38.7223, -9.1393, 22],
+    ['Porto', 'Portugal', 41.1579, -8.6291, 20],
+    ['Dublin', 'Ireland', 53.3498, -6.2603, 22],
+    ['Warsaw', 'Poland', 52.2297, 21.0122, 24],
+    ['Krakow', 'Poland', 50.0647, 19.9450, 20],
+    ['Budapest', 'Hungary', 47.4979, 19.0402, 24],
+    ['Zagreb', 'Croatia', 45.8150, 15.9819, 20],
+    ['Split', 'Croatia', 43.5081, 16.4402, 18],
+    ['Dubrovnik', 'Croatia', 42.6507, 18.0944, 16],
+    ['Ljubljana', 'Slovenia', 46.0569, 14.5058, 18],
+    ['Athens', 'Greece', 37.9838, 23.7275, 24],
+    ['Santorini', 'Greece', 36.3932, 25.4615, 16],
+    ['Istanbul', 'Turkey', 41.0082, 28.9784, 32],
+    ['New York', 'United States', 40.7128, -74.0060, 35],
+    ['San Francisco', 'United States', 37.7749, -122.4194, 30],
+    ['Los Angeles', 'United States', 34.0522, -118.2437, 40],
+    ['San Diego', 'United States', 32.7157, -117.1611, 26],
+    ['Las Vegas', 'United States', 36.1699, -115.1398, 28],
+    ['Chicago', 'United States', 41.8781, -87.6298, 30],
+    ['Seattle', 'United States', 47.6062, -122.3321, 28],
+    ['Portland', 'United States', 45.5152, -122.6784, 24],
+    ['Boston', 'United States', 42.3601, -71.0589, 25],
+    ['Washington, D.C.', 'United States', 38.9072, -77.0369, 25],
+    ['Miami', 'United States', 25.7617, -80.1918, 28],
+    ['Dallas', 'United States', 32.7767, -96.7970, 30],
+    ['Houston', 'United States', 29.7604, -95.3698, 30],
+    ['Denver', 'United States', 39.7392, -104.9903, 28],
+    ['Anchorage', 'United States', 61.2181, -149.9003, 30],
+    ['Honolulu', 'United States', 21.3069, -157.8583, 25],
+    ['Guam', 'United States', 13.4443, 144.7937, 25],
+    ['Toronto', 'Canada', 43.6532, -79.3832, 30],
+    ['Montreal', 'Canada', 45.5017, -73.5673, 28],
+    ['Vancouver', 'Canada', 49.2827, -123.1207, 26],
+    ['Calgary', 'Canada', 51.0447, -114.0719, 26],
+    ['Seoul', 'South Korea', 37.5665, 126.9780, 32],
+    ['Incheon', 'South Korea', 37.4563, 126.7052, 22],
+    ['Busan', 'South Korea', 35.1796, 129.0756, 24],
+    ['Jeju', 'South Korea', 33.4996, 126.5312, 26],
+    ['Taipei', 'Taiwan', 25.0330, 121.5654, 26],
+    ['Kaohsiung', 'Taiwan', 22.6273, 120.3014, 24],
+    ['Hong Kong', 'Hong Kong', 22.3193, 114.1694, 24],
+    ['Macau', 'Macau', 22.1987, 113.5439, 14],
+    ['Singapore', 'Singapore', 1.3521, 103.8198, 24],
+    ['Kuala Lumpur', 'Malaysia', 3.1390, 101.6869, 28],
+    ['Bangkok', 'Thailand', 13.7563, 100.5018, 32],
+    ['Phuket', 'Thailand', 7.8804, 98.3923, 24],
+    ['Ho Chi Minh City', 'Vietnam', 10.8231, 106.6297, 28],
+    ['Hanoi', 'Vietnam', 21.0278, 105.8342, 28],
+    ['Manila', 'Philippines', 14.5995, 120.9842, 28],
+    ['Bali', 'Indonesia', -8.4095, 115.1889, 32],
+    ['Jakarta', 'Indonesia', -6.2088, 106.8456, 30],
+    ['Shanghai', 'China', 31.2304, 121.4737, 36],
+    ['Beijing', 'China', 39.9042, 116.4074, 36],
+    ['Shenzhen', 'China', 22.5431, 114.0579, 28],
+    ['Guangzhou', 'China', 23.1291, 113.2644, 28],
+    ['Sydney', 'Australia', -33.8688, 151.2093, 35],
+    ['Melbourne', 'Australia', -37.8136, 144.9631, 35],
+    ['Brisbane', 'Australia', -27.4698, 153.0251, 30],
+    ['Auckland', 'New Zealand', -36.8509, 174.7645, 28],
+    ['Dubai', 'UAE', 25.2048, 55.2708, 32],
+    ['Abu Dhabi', 'UAE', 24.4539, 54.3773, 28],
+    ['Doha', 'Qatar', 25.2854, 51.5310, 26],
+    ['Delhi', 'India', 28.6139, 77.2090, 35],
+    ['Mumbai', 'India', 19.0760, 72.8777, 32],
+    ['Moscow', 'Russia', 55.7558, 37.6173, 35],
+    ['Novosibirsk', 'Russia', 55.0084, 82.9357, 35],
+    ['Khabarovsk', 'Russia', 48.4802, 135.0719, 30],
+    ['Vladivostok', 'Russia', 43.1155, 131.8855, 28],
+    ['Almaty', 'Kazakhstan', 43.2389, 76.8897, 30]
+  ];
+
+  // Clean, non-overlapping wide airspace/ocean fallbacks (used ONLY when > 260km from any city!)
+  function lookupWideArea(lat, lng) {
+    if (lat >= 66) return { city: 'ARCTIC', region: 'IN FLIGHT' };
+    if (lat >= 46 && lat < 66 && lng >= 50 && lng <= 155) return { city: 'SIBERIA', region: 'IN FLIGHT' };
+    if (lat >= 34 && lat < 50 && lng >= 45 && lng <= 95) return { city: 'CENTRAL ASIA', region: 'IN FLIGHT' };
+    if (lat >= 12 && lat < 38 && lng >= 32 && lng <= 65) return { city: 'MIDDLE EAST', region: 'IN FLIGHT' };
+    if (lat >= 35 && lat <= 65 && lng >= -12 && lng < 45) return { city: 'EUROPE', region: 'IN TRANSIT' };
+    if (lat >= 18 && lat <= 50 && lng >= 95 && lng <= 146) return { city: 'EAST ASIA', region: 'IN TRANSIT' };
+    if (lat >= -10 && lat < 24 && lng >= 90 && lng <= 140) return { city: 'SOUTHEAST ASIA', region: 'IN TRANSIT' };
+    if (lat >= 24 && lat <= 68 && lng >= -168 && lng <= -52) return { city: 'NORTH AMERICA', region: 'IN TRANSIT' };
+    if (lng > 142 || lng < -120) return { city: 'PACIFIC', region: 'OVER OCEAN' };
+    if (lng >= -72 && lng <= -8 && lat >= 0) return { city: 'ATLANTIC', region: 'OVER OCEAN' };
+    if (lat < 25 && lng >= 40 && lng <= 115) return { city: 'INDIAN OCEAN', region: 'OVER OCEAN' };
+    return { city: 'IN TRANSIT', region: 'OVER SEA' };
+  }
+
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    const dLat = (lat2 - lat1) * DEG2RAD;
+    const dLng = (lng2 - lng1) * DEG2RAD;
+    const s1 = Math.sin(dLat * 0.5), s2 = Math.sin(dLng * 0.5);
+    const a = s1 * s1 + Math.cos(lat1 * DEG2RAD) * Math.cos(lat2 * DEG2RAD) * s2 * s2;
+    return 12742 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  const GAZ_LEN = GAZETTEER.length;
+  const GAZ_COS = new Float64Array(GAZ_LEN);
+  const GAZ_PLACES = new Array(GAZ_LEN);
+  for (let i = 0; i < GAZ_LEN; i++) {
+    GAZ_COS[i] = Math.cos(GAZETTEER[i][2] * DEG2RAD);
+    GAZ_PLACES[i] = { city: GAZETTEER[i][0], region: GAZETTEER[i][1] };
+  }
+
+  const geoCache = new Map();
+  function lookupPlace(lat, lng) {
+    const key = ((Math.round(lat * 50) + 9000) << 15) ^ (Math.round(lng * 50) + 18000);
+    const cached = geoCache.get(key);
+    if (cached) return cached;
+
+    let bestInside = null, bestInsideSq = Infinity;
+    let bestNear = null, bestNearSq = 67600; // 260km^2 -> always resolves real nearest municipality on land!
+    for (let i = 0; i < GAZ_LEN; i++) {
+      const g = GAZETTEER[i];
+      const dLat = lat - g[2];
+      if (dLat > 2.8 || dLat < -2.8) continue;
+      const dLng = lng - g[3];
+      if (dLng > 4.2 || dLng < -4.2) continue;
+      const dy = dLat * 111.195;
+      const dx = dLng * 111.195 * GAZ_COS[i];
+      const dSq = dx * dx + dy * dy;
+      const rSq = g[4] * g[4];
+      if (dSq <= rSq && dSq < bestInsideSq) {
+        bestInsideSq = dSq;
+        bestInside = GAZ_PLACES[i];
+      } else if (!bestInside && dSq < bestNearSq) {
+        bestNearSq = dSq;
+        bestNear = GAZ_PLACES[i];
+      }
+    }
+    const best = bestInside || bestNear || lookupWideArea(lat, lng);
+    if (geoCache.size > 25000) geoCache.clear();
+    geoCache.set(key, best);
+    return best;
+  }
+
+  /* ============================================================
+     2. ULTRA-FAST TIMELINE.JSON PARSER + MERCATOR PRE-PROJECTION
+     ============================================================ */
+  function validateLatLng(lat, lng) {
+    if (!(lat === lat) || !(lng === lng)) return null;
+    if (lat > 85.05 || lat < -85.05 || lng > 180 || lng < -180) return null;
+    if (lat > -0.0001 && lat < 0.0001 && lng > -0.0001 && lng < 0.0001) return null;
+    return [lat, lng];
+  }
+
+  function parseCoord(val) {
+    if (!val) return null;
+    if (typeof val === 'string') {
+      let s = val;
+      if (s.charCodeAt(0) === 103 || s.charCodeAt(0) === 71) {
+        const colon = s.indexOf(':');
+        if (colon !== -1) s = s.slice(colon + 1);
+      }
+      const comma = s.indexOf(',');
+      if (comma === -1) return null;
+      return validateLatLng(parseFloat(s.slice(0, comma)), parseFloat(s.slice(comma + 1)));
+    }
+    if (typeof val === 'object') {
+      if (val.latLng) return parseCoord(val.latLng);
+      if (typeof val.latitudeE7 === 'number' && typeof val.longitudeE7 === 'number') {
+        return validateLatLng(val.latitudeE7 * 1e-7, val.longitudeE7 * 1e-7);
+      }
+      if (typeof val.lat === 'number' && typeof val.lng === 'number') {
+        return validateLatLng(val.lat, val.lng);
+      }
+    }
+    return null;
+  }
+
+  function safeParseJSON(rawText) {
+    const report = {
+      truncatedRepaired: false,
+      invalidCoordsDropped: 0,
+      duplicateHierarchyDropped: 0,
+      badTimeDropped: 0,
+      spikeGlitchesDropped: 0,
+      overlappingPathsMerged: 0,
+      rawCount: 0
+    };
+    let data = null;
+    try {
+      data = JSON.parse(rawText);
+    } catch (_) {
+      const trimmed = rawText.trim();
+      const arrayStart = trimmed.indexOf('[');
+      if (arrayStart !== -1) {
+        let idx = trimmed.lastIndexOf('}');
+        while (idx > arrayStart) {
+          const candidate = trimmed.slice(arrayStart, idx + 1) + ']';
+          try { data = JSON.parse(candidate); report.truncatedRepaired = true; break; }
+          catch (__) { idx = trimmed.lastIndexOf('}', idx - 1); }
+        }
+      }
+      if (!data) throw new Error('Could not parse JSON even after salvage attempt.');
+    }
+    return { data, report };
+  }
+
+  function normalizeMode(rawType) {
+    if (!rawType) return 'MOVING';
+    const t = String(rawType).toLowerCase();
+    if (t.includes('fly') || t.includes('air')) return 'FLYING';
+    if (t.includes('walk') || t.includes('foot')) return 'WALKING';
+    if (t.includes('cycl') || t.includes('bik')) return 'CYCLING';
+    if (t.includes('train') || t.includes('rail') || t.includes('subway') || t.includes('tram') || t.includes('metro')) return 'TRAIN';
+    if (t.includes('bus')) return 'BUS';
+    if (t.includes('ferry') || t.includes('boat')) return 'FERRY';
+    if (t.includes('car') || t.includes('vehicle') || t.includes('driv')) return 'DRIVING';
+    return 'MOVING';
+  }
+
+  function describeVisitBadge(seg) {
+    if (seg.label) {
+      const low = seg.label.toLowerCase();
+      if (low === 'home' || low === 'inferred home') return 'AT HOME';
+      if (low === 'work' || low === 'inferred work') return 'AT WORK';
+      return seg.label.length <= 14 ? seg.label.toUpperCase() : 'VISITING';
+    }
+    const mins = (seg.endMs - seg.startMs) / 60000;
+    if (mins < 20) return 'QUICK STOP';
+    if (mins >= 300) return 'LONG VISIT';
+    return 'STOPPED';
+  }
+
+  function describeSegmentTitle(seg) {
+    const fromCity = seg.startPlace.city.split(',')[0];
+    const toCity = seg.endPlace.city.split(',')[0];
+    if (seg.kind === 'visit') {
+      if (seg.label) {
+        const low = seg.label.toLowerCase();
+        if (low === 'home' || low === 'inferred home') return `At Home in ${fromCity}`;
+        if (low === 'work' || low === 'inferred work') return `At Work in ${fromCity}`;
+        return `${seg.label}, ${fromCity}`;
+      }
+      const mins = (seg.endMs - seg.startMs) / 60000;
+      if (mins < 20) return `Quick stop in ${fromCity}`;
+      return `Visited ${fromCity}`;
+    }
+    const modeWord = seg.mode === 'FLYING' ? 'Flight'
+      : seg.mode === 'WALKING' ? 'Walk'
+      : seg.mode === 'CYCLING' ? 'Bike ride'
+      : seg.mode === 'DRIVING' ? 'Drive'
+      : seg.mode === 'TRAIN' ? 'Train'
+      : seg.mode === 'BUS' ? 'Bus'
+      : seg.mode === 'FERRY' ? 'Ferry'
+      : 'Trip';
+    return fromCity === toCity ? `${modeWord} in ${fromCity}` : `${modeWord} from ${fromCity} to ${toCity}`;
+  }
+
+  function interpolateGreatCircle(p1, p2, steps) {
+    const pts = [];
+    const lat1 = p1[0] * DEG2RAD, lng1 = p1[1] * DEG2RAD;
+    const lat2 = p2[0] * DEG2RAD, lng2 = p2[1] * DEG2RAD;
+    const d = 2 * Math.asin(Math.sqrt(
+      Math.sin((lat2 - lat1) * 0.5) ** 2 +
+      Math.cos(lat1) * Math.cos(lat2) * Math.sin((lng2 - lng1) * 0.5) ** 2
+    ));
+    if (d < 1e-6) return [p1, p2];
+    const sinD = Math.sin(d);
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const A = Math.sin((1 - f) * d) / sinD;
+      const B = Math.sin(f * d) / sinD;
+      const x = A * Math.cos(lat1) * Math.cos(lng1) + B * Math.cos(lat2) * Math.cos(lng2);
+      const y = A * Math.cos(lat1) * Math.sin(lng1) + B * Math.cos(lat2) * Math.sin(lng2);
+      const z = A * Math.sin(lat1) + B * Math.sin(lat2);
+      pts.push([Math.atan2(z, Math.sqrt(x * x + y * y)) / DEG2RAD, Math.atan2(y, x) / DEG2RAD]);
+    }
+    return pts;
+  }
+
+  function prepareSegmentGeometry(seg) {
+    const pts = seg.points;
+    const len = pts.length;
+    const merc = new Float64Array(len * 2);
+    let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+    for (let i = 0; i < len; i++) {
+      const la = pts[i][0], ln = pts[i][1];
+      if (la < minLat) minLat = la;
+      if (la > maxLat) maxLat = la;
+      if (ln < minLng) minLng = ln;
+      if (ln > maxLng) maxLng = ln;
+      const m = latLngToUnitMercator(la, ln);
+      merc[i * 2] = m[0];
+      merc[i * 2 + 1] = m[1];
+    }
+    seg.merc = merc;
+    seg.bbox = { minLat, maxLat, minLng, maxLng };
+  }
+
+  function parseTimelineData(rawText) {
+    const { data, report } = safeParseJSON(rawText);
+    let items = [];
+    if (Array.isArray(data)) items = data;
+    else if (Array.isArray(data.semanticSegments)) items = data.semanticSegments;
+    else if (Array.isArray(data.timelineObjects)) items = data.timelineObjects;
+    else if (Array.isArray(data.locations)) items = data.locations;
+    else throw new Error('Unrecognized Timeline JSON structure.');
+
+    report.rawCount = items.length;
+    const primarySegments = [];
+    const pathCandidates = [];
+
+    if (Array.isArray(data.locations) && !Array.isArray(data)) {
+      const rawPts = [];
+      for (let i = 0; i < items.length; i++) {
+        const loc = items[i];
+        const pt = parseCoord(loc);
+        const t = Date.parse(loc.timestamp || loc.timestampMs);
+        if (!pt) { report.invalidCoordsDropped++; continue; }
+        if (!Number.isFinite(t)) { report.badTimeDropped++; continue; }
+        rawPts.push({ t, pt });
+      }
+      rawPts.sort((a, b) => a.t - b.t);
+      for (let i = 0; i < rawPts.length - 1; i++) {
+        const a = rawPts[i], b = rawPts[i + 1];
+        if (b.t <= a.t) continue;
+        const dist = haversineKm(a.pt[0], a.pt[1], b.pt[0], b.pt[1]);
+        const hours = (b.t - a.t) / 3600000;
+        if (hours < 0.05 && dist > 100) { report.spikeGlitchesDropped++; continue; }
+        primarySegments.push({
+          kind: dist < 0.08 ? 'visit' : 'activity',
+          startMs: a.t, endMs: b.t, points: [a.pt, b.pt], pointTimes: null,
+          mode: dist > 150 ? 'FLYING' : (dist < 0.08 ? 'STOPPED' : 'MOVING'),
+          distanceKm: dist, label: null
+        });
+      }
+    } else {
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.startTime && item.endTime) {
+          const startMs = Date.parse(item.startTime);
+          const endMs = Date.parse(item.endTime);
+          if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
+            report.badTimeDropped++; continue;
+          }
+          if (item.visit) {
+            const hl = parseInt(item.visit.hierarchyLevel || '0', 10);
+            const pt = parseCoord(item.visit.topCandidate?.placeLocation)
+              || parseCoord(item.visit.otherCandidates?.[0]?.placeLocation);
+            if (!pt) { report.invalidCoordsDropped++; continue; }
+            const sem = item.visit.topCandidate?.semanticType;
+            const label = (sem && sem !== 'Unknown' && sem !== 'UNKNOWN') ? sem : null;
+            primarySegments.push({
+              kind: 'visit', startMs, endMs: Math.max(endMs, startMs + 60000),
+              points: [pt], pointTimes: null, mode: 'STOPPED', distanceKm: 0, label, _hl: hl
+            });
+          } else if (item.activity) {
+            const pStart = parseCoord(item.activity.start);
+            const pEnd = parseCoord(item.activity.end);
+            if (!pStart || !pEnd) { report.invalidCoordsDropped++; continue; }
+            const directKm = haversineKm(pStart[0], pStart[1], pEnd[0], pEnd[1]);
+            const distKm = item.activity.distanceMeters ? parseFloat(item.activity.distanceMeters) * 0.001 : directKm;
+            let mode = normalizeMode(item.activity.topCandidate?.type);
+            if (directKm > 250 && mode !== 'TRAIN' && mode !== 'FERRY') mode = 'FLYING';
+
+            const durHrs = Math.max((endMs - startMs) / 3600000, 0.001);
+            if (directKm / durHrs > 2600 && durHrs < 0.08 && directKm > 35) { report.spikeGlitchesDropped++; continue; }
+
+            const pts = directKm > 40
+              ? interpolateGreatCircle(pStart, pEnd, Math.min(36, Math.max(8, Math.round(directKm / 140))))
+              : [pStart, pEnd];
+            primarySegments.push({
+              kind: 'activity', startMs, endMs: Math.max(endMs, startMs + 30000),
+              points: pts, pointTimes: null, mode,
+              distanceKm: Number.isFinite(distKm) ? distKm : directKm, label: null, _rawDirect: directKm <= 40
+            });
+          } else if (Array.isArray(item.timelinePath) && item.timelinePath.length >= 1) {
+            const rawPathPts = [];
+            for (let k = 0; k < item.timelinePath.length; k++) {
+              const tp = item.timelinePath[k];
+              const p = parseCoord(tp.point);
+              if (!p) continue;
+              let ptMs = null;
+              if (tp.time) {
+                const parsed = Date.parse(tp.time);
+                if (Number.isFinite(parsed)) ptMs = parsed;
+              } else if (tp.durationMinutesOffsetFromStartTime !== undefined) {
+                const offMin = parseFloat(tp.durationMinutesOffsetFromStartTime);
+                if (Number.isFinite(offMin)) ptMs = startMs + offMin * 60000;
+              }
+              rawPathPts.push({ p, t: ptMs });
+            }
+            if (rawPathPts.length === 0) { report.invalidCoordsDropped++; continue; }
+            if (rawPathPts.length === 1) {
+              const t0 = rawPathPts[0].t !== null ? rawPathPts[0].t : startMs;
+              pathCandidates.push({
+                kind: 'visit', startMs: t0, endMs: Math.max(endMs, t0 + 60000),
+                points: [rawPathPts[0].p], pointTimes: null, mode: 'STOPPED', distanceKm: 0, label: null
+              });
+              continue;
+            }
+
+            const pts = [rawPathPts[0].p];
+            const times = rawPathPts[0].t !== null ? [rawPathPts[0].t] : null;
+            let totalKm = 0;
+            for (let k = 1; k < rawPathPts.length; k++) {
+              const prev = pts[pts.length - 1];
+              const cur = rawPathPts[k].p;
+              if (Math.abs(cur[0] - prev[0]) < 0.00018 && Math.abs(cur[1] - prev[1]) < 0.00018 && k < rawPathPts.length - 1) continue;
+              const segKm = haversineKm(prev[0], prev[1], cur[0], cur[1]);
+              if (times && rawPathPts[k].t !== null) {
+                const dtH = Math.max((rawPathPts[k].t - times[times.length - 1]) / 3600000, 0.005);
+                if (segKm / dtH > 2600 && dtH < 0.08 && segKm > 35) { report.spikeGlitchesDropped++; continue; }
+                times.push(rawPathPts[k].t);
+              }
+              pts.push(cur);
+              totalKm += segKm;
+            }
+            const realStart = (times && times.length === pts.length) ? times[0] : startMs;
+            const realEnd = (times && times.length === pts.length)
+              ? Math.max(times[times.length - 1], realStart + 60000)
+              : Math.max(endMs, startMs + 30000);
+
+            if (pts.length < 2) {
+              pathCandidates.push({
+                kind: 'visit', startMs: realStart, endMs: realEnd,
+                points: [pts[0]], pointTimes: null, mode: 'STOPPED', distanceKm: 0, label: null
+              });
+              continue;
+            }
+
+            pathCandidates.push({
+              kind: 'activity', startMs: realStart, endMs: realEnd, points: pts,
+              pointTimes: (times && times.length === pts.length) ? times : null,
+              mode: totalKm > 250 ? 'FLYING' : (totalKm < 4 ? 'WALKING' : 'MOVING'),
+              distanceKm: totalKm, label: null
+            });
+          }
+        } else if (item.placeVisit || item.activitySegment) {
+          if (item.placeVisit) {
+            const pv = item.placeVisit;
+            const startMs = Date.parse(pv.duration?.startTimestamp);
+            const endMs = Date.parse(pv.duration?.endTimestamp);
+            const pt = parseCoord(pv.location);
+            if (!pt) { report.invalidCoordsDropped++; continue; }
+            if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) { report.badTimeDropped++; continue; }
+            primarySegments.push({
+              kind: 'visit', startMs, endMs: Math.max(endMs, startMs + 60000),
+              points: [pt], pointTimes: null, mode: 'STOPPED', distanceKm: 0,
+              label: pv.location?.name || null
+            });
+          } else if (item.activitySegment) {
+            const as = item.activitySegment;
+            const startMs = Date.parse(as.duration?.startTimestamp);
+            const endMs = Date.parse(as.duration?.endTimestamp);
+            if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) { report.badTimeDropped++; continue; }
+            const pts = [];
+            const pS = parseCoord(as.startLocation);
+            if (pS) pts.push(pS);
+            const wps = as.waypointPath?.waypoints || as.simplifiedRawPath?.points || [];
+            for (let w = 0; w < wps.length; w++) { const p = parseCoord(wps[w]); if (p) pts.push(p); }
+            const pE = parseCoord(as.endLocation);
+            if (pE) pts.push(pE);
+            if (pts.length < 2) { report.invalidCoordsDropped++; continue; }
+            const directKm = haversineKm(pts[0][0], pts[0][1], pts[pts.length - 1][0], pts[pts.length - 1][1]);
+            const distKm = as.distance ? as.distance * 0.001 : directKm;
+            let mode = normalizeMode(as.activityType);
+            if (directKm > 250 && mode !== 'TRAIN') mode = 'FLYING';
+            const finalPts = (pts.length === 2 && directKm > 40)
+              ? interpolateGreatCircle(pts[0], pts[1], Math.min(36, Math.max(8, Math.round(directKm / 140))))
+              : pts;
+            primarySegments.push({
+              kind: 'activity', startMs, endMs: Math.max(endMs, startMs + 30000),
+              points: finalPts, pointTimes: null, mode, distanceKm: distKm, label: null
+            });
+          }
+        }
+      }
+    }
+
+    primarySegments.sort((a, b) => a.startMs - b.startMs);
+
+    // Only drop nested hierarchyLevel > 0 visits when a parent hierarchyLevel === 0 visit already covers that exact window
+    const filteredPrimary = [];
+    const rootVisits = primarySegments.filter(s => s.kind === 'visit' && !s._hl);
+    let rvPtr = 0;
+    for (let i = 0; i < primarySegments.length; i++) {
+      const seg = primarySegments[i];
+      if (seg.kind === 'visit' && seg._hl > 0) {
+        while (rvPtr < rootVisits.length && rootVisits[rvPtr].endMs < seg.startMs) rvPtr++;
+        let covered = false;
+        for (let j = rvPtr; j < rootVisits.length && rootVisits[j].startMs <= seg.endMs; j++) {
+          const rv = rootVisits[j];
+          if (rv.startMs <= seg.startMs + 60000 && rv.endMs >= seg.endMs - 60000) {
+            if (haversineKm(rv.points[0][0], rv.points[0][1], seg.points[0][0], seg.points[0][1]) < 0.5) {
+              covered = true; break;
+            }
+          }
+        }
+        if (covered) { report.duplicateHierarchyDropped++; continue; }
+      }
+      filteredPrimary.push(seg);
+    }
+
+    // Splice detailed timelinePath GPS points into matching 2-point activities instead of losing them!
+    const activitySpans = filteredPrimary.filter(s => s.kind === 'activity');
+    let actPtr = 0;
+    const keptPaths = [];
+    pathCandidates.sort((a, b) => a.startMs - b.startMs);
+
+    for (let i = 0; i < pathCandidates.length; i++) {
+      const pc = pathCandidates[i];
+      while (actPtr < activitySpans.length && activitySpans[actPtr].endMs < pc.startMs) actPtr++;
+      let mergedIntoActivity = false;
+      for (let j = actPtr; j < activitySpans.length && activitySpans[j].startMs <= pc.endMs; j++) {
+        const act = activitySpans[j];
+        const ovStart = Math.max(pc.startMs, act.startMs);
+        const ovEnd = Math.min(pc.endMs, act.endMs);
+        if (ovEnd - ovStart > 0.45 * Math.max(1, pc.endMs - pc.startMs)) {
+          // Upgrade simple straight 2-point activity with real recorded GPS breadcrumbs!
+          if (act._rawDirect && pc.points.length > 2 && pc.pointTimes) {
+            const innerPts = [];
+            for (let k = 0; k < pc.points.length; k++) {
+              if (pc.pointTimes[k] >= act.startMs && pc.pointTimes[k] <= act.endMs) innerPts.push(pc.points[k]);
+            }
+            if (innerPts.length >= 2) {
+              act.points = [act.points[0], ...innerPts, act.points[act.points.length - 1]];
+              act._rawDirect = false;
+            }
+          }
+          mergedIntoActivity = true;
+          break;
+        }
+      }
+      if (mergedIntoActivity) report.overlappingPathsMerged++;
+      else keptPaths.push(pc);
+    }
+
+    const segments = filteredPrimary.concat(keptPaths);
+    if (segments.length === 0) throw new Error('No valid timeline visits or activities found in this JSON file.');
+    segments.sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
+
+    return assembleTimeline(segments, report);
+  }
+
+  function assembleTimeline(segments, report) {
+    let cumDist = 0;
+    const dayMap = new Map();
+    const regionIndex = new Map();
+    const modeKm = { flight: 0, transit: 0, active: 0 };
+    let flightCount = 0;
+    const regionCounts = new Map();
+    const yearsSet = new Set();
+
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      seg.id = i;
+      seg.cumDistStart = cumDist;
+      cumDist += seg.distanceKm;
+      seg.cumDistEnd = cumDist;
+      if (!seg.merc || !seg.bbox) prepareSegmentGeometry(seg);
+
+      const p0 = seg.points[0];
+      const pLast = seg.points[seg.points.length - 1];
+      seg.startPlace = seg.startPlace || lookupPlace(p0[0], p0[1]);
+      seg.endPlace = seg.endPlace || lookupPlace(pLast[0], pLast[1]);
+      seg.isFlight = (seg.mode === 'FLYING' || seg.distanceKm > 250);
+
+      if (seg.isFlight) {
+        modeKm.flight += seg.distanceKm;
+        if (seg.distanceKm > 150) flightCount++;
+      } else if (seg.mode === 'WALKING' || seg.mode === 'CYCLING') {
+        modeKm.active += seg.distanceKm;
+      } else {
+        modeKm.transit += seg.distanceKm;
+      }
+
+      const dayKey = seg.dayKey || toLocalDateKey(seg.startMs);
+      seg.dayKey = dayKey;
+      yearsSet.add(dayKey.slice(0, 4));
+
+      let d = dayMap.get(dayKey);
+      if (!d) {
+        d = {
+          key: dayKey, year: dayKey.slice(0, 4),
+          dayEpoch: Date.UTC(Number(dayKey.slice(0, 4)), Number(dayKey.slice(5, 7)) - 1, Number(dayKey.slice(8, 10))),
+          ddmmyy: formatDateKeyDDMMYY(dayKey),
+          dateWithWk: '',
+          startMs: seg.startMs, endMs: seg.endMs,
+          segments: [], cities: [], regions: new Set(),
+          hasFlight: false, distanceKm: 0,
+          bbox: { minLat: 90, maxLat: -90, minLng: 180, maxLng: -180 }
+        };
+        dayMap.set(dayKey, d);
+      }
+      d.segments.push(seg);
+      if (seg.endMs > d.endMs) d.endMs = seg.endMs;
+      d.distanceKm += seg.distanceKm;
+      if (seg.mode === 'FLYING' || seg.distanceKm > 200) d.hasFlight = true;
+
+      if (seg.bbox.minLat < d.bbox.minLat) d.bbox.minLat = seg.bbox.minLat;
+      if (seg.bbox.maxLat > d.bbox.maxLat) d.bbox.maxLat = seg.bbox.maxLat;
+      if (seg.bbox.minLng < d.bbox.minLng) d.bbox.minLng = seg.bbox.minLng;
+      if (seg.bbox.maxLng > d.bbox.maxLng) d.bbox.maxLng = seg.bbox.maxLng;
+
+      if (d.cities[d.cities.length - 1] !== seg.startPlace.city) d.cities.push(seg.startPlace.city);
+      if (d.cities[d.cities.length - 1] !== seg.endPlace.city) d.cities.push(seg.endPlace.city);
+      d.regions.add(seg.startPlace.region);
+      d.regions.add(seg.endPlace.region);
+    }
+
+    const days = Array.from(dayMap.values()).sort((a, b) => a.key.localeCompare(b.key));
+    const dayKeyToIdx = new Map();
+
+    for (let idx = 0; idx < days.length; idx++) {
+      const d = days[idx];
+      d.index = idx;
+      d.dateWithWk = `${d.ddmmyy} ${WEEKDAYS[new Date(d.startMs).getDay()]}`;
+      dayKeyToIdx.set(d.key, idx);
+
+      // Pre-compute Mercator bounding box & visual center so AUTO zoom fits the whole day's trip instantly!
+      const mTL = latLngToUnitMercator(d.bbox.maxLat, d.bbox.minLng);
+      const mBR = latLngToUnitMercator(d.bbox.minLat, d.bbox.maxLng);
+      const wrapsAntimeridian = (d.bbox.maxLng - d.bbox.minLng) > 180;
+      const centerLat = (d.bbox.minLat + d.bbox.maxLat) * 0.5;
+      const centerLng = wrapsAntimeridian ? d.segments[0].points[0][1] : (d.bbox.minLng + d.bbox.maxLng) * 0.5;
+      d.mercBox = {
+        minX: mTL[0], maxX: mBR[0],
+        minY: mTL[1], maxY: mBR[1],
+        centerLat, centerLng, wrapsAntimeridian
+      };
+
+      const uniq = [];
+      for (let c = 0; c < d.cities.length; c++) {
+        const shortC = d.cities[c].split(',')[0].trim();
+        if (uniq[uniq.length - 1] !== shortC) uniq.push(shortC);
+      }
+      d.primaryCity = uniq[uniq.length - 1] || uniq[0] || 'UNKNOWN';
+      const regsList = Array.from(d.regions).filter(r => r && r !== 'IN TRANSIT');
+      d.primaryRegion = regsList[regsList.length - 1] || 'IN TRANSIT';
+      d.routeLabel = uniq.length <= 1 ? (uniq[0] || '') : `${uniq[0]} to ${uniq[uniq.length - 1]}`;
+
+      regionCounts.set(d.primaryRegion, (regionCounts.get(d.primaryRegion) || 0) + 1);
+
+      const addIndex = (name, type, regionName) => {
+        const k = name.toLowerCase();
+        let entry = regionIndex.get(k);
+        if (!entry) { entry = { name, type, regionName, dayIndices: [] }; regionIndex.set(k, entry); }
+        if (entry.dayIndices[entry.dayIndices.length - 1] !== idx) entry.dayIndices.push(idx);
+      };
+      for (const r of d.regions) if (r && r !== 'IN TRANSIT') addIndex(r, 'REGION', r);
+      for (let c = 0; c < d.cities.length; c++) {
+        const raw = d.cities[c];
+        const shortC = raw.includes(',') ? raw.split(',')[0].trim() : raw.trim();
+        if (!/^-?\d/.test(shortC)) addIndex(shortC, 'CITY', d.primaryRegion);
+      }
+    }
+
+    let homeRegion = '', maxRegionDays = 0;
+    for (const [reg, cnt] of regionCounts.entries()) {
+      if (reg !== 'IN TRANSIT' && cnt > maxRegionDays) { maxRegionDays = cnt; homeRegion = reg; }
+    }
+
+    const trips = [];
+    let curTrip = null;
+    for (let i = 0; i < days.length; i++) {
+      const d = days[i];
+      const isAway = d.primaryRegion !== homeRegion || d.hasFlight || d.distanceKm > 120;
+      if (isAway) {
+        const gapFromPrev = curTrip ? Math.round((d.dayEpoch - days[curTrip.endDayIdx].dayEpoch) / 86400000) : 99;
+        if (curTrip && gapFromPrev <= 3 && (curTrip.region === d.primaryRegion || d.hasFlight)) {
+          curTrip.endDayIdx = i;
+          curTrip.endKey = d.key;
+          curTrip.daysCount++;
+          curTrip.distanceKm += d.distanceKm;
+          if (d.hasFlight) curTrip.hasFlight = true;
+          if (!curTrip.cities.includes(d.primaryCity) && !/^-?\d/.test(d.primaryCity)) curTrip.cities.push(d.primaryCity);
+        } else {
+          if (curTrip) trips.push(curTrip);
+          curTrip = {
+            title: d.primaryRegion !== homeRegion ? d.primaryRegion : d.primaryCity,
+            region: d.primaryRegion,
+            cities: /^-?\d/.test(d.primaryCity) ? [] : [d.primaryCity],
+            startDayIdx: i, endDayIdx: i,
+            startKey: d.key, endKey: d.key,
+            daysCount: 1, distanceKm: d.distanceKm, hasFlight: d.hasFlight
+          };
+        }
+      } else if (curTrip) { trips.push(curTrip); curTrip = null; }
+    }
+    if (curTrip) trips.push(curTrip);
+    trips.reverse();
+
+    const uniqueCitiesCount = Array.from(regionIndex.values()).filter(x => x.type === 'CITY').length;
+
+    return {
+      segments, days, dayKeyToIdx, trips,
+      years: Array.from(yearsSet).sort().reverse(),
+      totalKm: cumDist, modeKm, flightCount, uniqueCitiesCount, homeRegion,
+      searchItems: Array.from(regionIndex.values()).sort((a, b) => b.dayIndices.length - a.dayIndices.length),
+      report
+    };
+  }
+
+  const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  let _dayKeyStartMs = -1, _dayKeyEndMs = -1, _dayKeyCached = '';
+  function toLocalDateKey(ms) {
+    if (ms >= _dayKeyStartMs && ms < _dayKeyEndMs) return _dayKeyCached;
+    const d = new Date(ms);
+    const y = d.getFullYear(), m = d.getMonth(), dy = d.getDate();
+    _dayKeyStartMs = new Date(y, m, dy).getTime();
+    _dayKeyEndMs = new Date(y, m, dy + 1).getTime();
+    _dayKeyCached = `${y}-${m < 9 ? '0' : ''}${m + 1}-${dy < 10 ? '0' : ''}${dy}`;
+    return _dayKeyCached;
+  }
+  function formatDDMMYY(ms) {
+    const d = new Date(ms);
+    const dy = d.getDate(), mo = d.getMonth() + 1, yy = d.getFullYear() % 100;
+    return `${dy < 10 ? '0' : ''}${dy}/${mo < 10 ? '0' : ''}${mo}/${yy < 10 ? '0' : ''}${yy}`;
+  }
+  function formatDateKeyDDMMYY(key) {
+    // key is YYYY-MM-DD -> DD/MM/YY
+    return `${key.slice(8, 10)}/${key.slice(5, 7)}/${key.slice(2, 4)}`;
+  }
+  function formatDateWithWeekday(ms) {
+    const d = new Date(ms);
+    const dy = d.getDate(), mo = d.getMonth() + 1, yy = d.getFullYear() % 100;
+    return `${dy < 10 ? '0' : ''}${dy}/${mo < 10 ? '0' : ''}${mo}/${yy < 10 ? '0' : ''}${yy} ${WEEKDAYS[d.getDay()]}`;
+  }
+  function formatTimeDisplay(ms) {
+    const d = new Date(ms);
+    const h = d.getHours(), m = d.getMinutes();
+    return `${h < 10 ? '0' : ''}${h}:${m < 10 ? '0' : ''}${m}`;
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  /* ============================================================
+     3. DEDICATED ESRI WORLD TOPO MAP (Follow Zoom Z9-Z15; SHOW ALL down to Z2)
+     ============================================================ */
+  const map = L.map('map', {
+    center: [35.6762, 139.6503],
+    zoom: 13,
+    minZoom: 2,
+    maxZoom: 18,
+    zoomSnap: 1,
+    zoomDelta: 1,
+    wheelPxPerZoomLevel: 55,
+    wheelDebounceTime: 20,
+    preferCanvas: true,
+    zoomControl: false,
+    fadeAnimation: false,
+    worldCopyJump: true
+  });
+
+  // Helper so our own Auto-Cam zoom calls never get mistaken for user mouse-wheel zoom!
+  function camSetView(latLng, zoom, opts) {
+    const willZoom = Math.round(map.getZoom()) !== Math.round(zoom);
+    state.programmaticZoom = willZoom;
+    map.setView(latLng, zoom, opts);
+    if (!opts || !opts.animate || !willZoom) state.programmaticZoom = false;
+  }
+
+  L.tileLayer(TOPO_URL, {
+    attribution: 'Tiles &copy; Esri',
+    maxZoom: 18,
+    maxNativeZoom: 18,
+    keepBuffer: 10,
+    updateWhenIdle: false,
+    updateWhenZooming: false,
+    updateInterval: 32
+  }).addTo(map);
+
+  // --- ALL-PLACES TOPO TILE PRELOADER & LOOKAHEAD ---
+  const TOPO_BASE = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/';
+  const cacheBadgeEl = document.getElementById('cache-badge');
+  const preloadedTileUrls = new Set();
+  const preloadQueue = [];
+  let activePreloads = 0;
+  let badgeShown = false;
+  let badgeHideTimer = null;
+  let totalPreloadSession = 0;
+  let donePreloadSession = 0;
+  const MAX_CONCURRENT_PRELOADS = 16;
+  const MAX_TILE_CACHE = 6500;
+
+  function trimTileCache() {
+    if (preloadedTileUrls.size <= MAX_TILE_CACHE) return;
+    let toRemove = 800;
+    for (const u of preloadedTileUrls) {
+      preloadedTileUrls.delete(u);
+      if (--toRemove <= 0) break;
+    }
+  }
+
+  function latLngToTileXY(lat, lng, z) {
+    const clampedLat = lat > 85.0511 ? 85.0511 : (lat < -85.0511 ? -85.0511 : lat);
+    const latRad = clampedLat * DEG2RAD;
+    const n = 1 << z;
+    const x = Math.floor(((lng + 180) / 360) * n);
+    const y = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / PI) * 0.5 * n);
+    return [((x % n) + n) % n, y < 0 ? 0 : (y >= n ? n - 1 : y)];
+  }
+
+  function buildTileUrlsForPoint(lat, lng, z, radius) {
+    const [cx, cy] = latLngToTileXY(lat, lng, z);
+    const n = 1 << z;
+    const out = [];
+    for (let dx = -radius; dx <= radius; dx++) {
+      const tx = ((cx + dx) % n + n) % n;
+      for (let dy = -radius; dy <= radius; dy++) {
+        const ty = cy + dy;
+        if (ty < 0 || ty >= n) continue;
+        const url = `${TOPO_BASE}${z}/${ty}/${tx}`;
+        if (!preloadedTileUrls.has(url)) {
+          preloadedTileUrls.add(url);
+          out.push(url);
+        }
+      }
+    }
+    if (preloadedTileUrls.size > MAX_TILE_CACHE) trimTileCache();
+    return out;
+  }
+
+  let isPumpingPreload = false;
+  function pumpBackgroundPreload() {
+    if (isPumpingPreload) return;
+    isPumpingPreload = true;
+    try {
+      while (activePreloads < MAX_CONCURRENT_PRELOADS && preloadQueue.length > 0) {
+        const url = preloadQueue.shift();
+        activePreloads++;
+        const img = new Image();
+        img.decoding = 'async';
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          activePreloads--;
+          donePreloadSession++;
+          if (!isPumpingPreload) pumpBackgroundPreload();
+        };
+        img.onload = done;
+        img.onerror = done;
+        img.src = url;
+      }
+    } finally {
+      isPumpingPreload = false;
+    }
+    if (cacheBadgeEl) {
+      if (preloadQueue.length > 0 || activePreloads > 0) {
+        clearTimeout(badgeHideTimer);
+        const rem = preloadQueue.length + activePreloads;
+        cacheBadgeEl.textContent = `CACHING MAPS  ${rem} LEFT`;
+        if (!badgeShown) { badgeShown = true; cacheBadgeEl.classList.add('visible'); }
+      } else if (badgeShown) {
+        cacheBadgeEl.textContent = 'ALL MAPS READY';
+        clearTimeout(badgeHideTimer);
+        badgeHideTimer = setTimeout(() => {
+          badgeShown = false;
+          cacheBadgeEl.classList.remove('visible');
+        }, 1600);
+      }
+    }
+  }
+
+  function enqueueTiles(urls, front = false) {
+    if (!urls.length) return;
+    if (front) {
+      for (let i = urls.length - 1; i >= 0; i--) preloadQueue.unshift(urls[i]);
+    } else {
+      for (let i = 0; i < urls.length; i++) preloadQueue.push(urls[i]);
+    }
+    if (preloadQueue.length > 4500) preloadQueue.length = 4500;
+    totalPreloadSession += urls.length;
+    pumpBackgroundPreload();
+  }
+
+  // Scans 100% of ACTUAL visited places in the JSON (never ocean midpoints, never capped at 36!)
+  function buildStartupPreloadList(tl) {
+    const urls = [];
+    const hubMap = new Map();
+
+    // 1. Collect every actual visited spot across the entire timeline!
+    for (let i = 0; i < tl.segments.length; i++) {
+      const seg = tl.segments[i];
+      const p0 = seg.points[0];
+      const p1 = seg.points[seg.points.length - 1];
+      const pts = seg.points.length > 1 ? [p0, p1] : [p0];
+      for (let k = 0; k < pts.length; k++) {
+        const la = pts[k][0], ln = pts[k][1];
+        const key = `${Math.round(la * 8)},${Math.round(ln * 8)}`;
+        let h = hubMap.get(key);
+        if (!h) { h = { lat: la, lng: ln, hits: 1 }; hubMap.set(key, h); }
+        else h.hits++;
+      }
+    }
+
+    // 2. Wave 1 (Immediate): First 4 days' ACTUAL visited coordinates at their Fit-Day zoom + Z11/Z13
+    const initDays = Math.min(4, tl.days.length);
+    for (let i = 0; i < initDays; i++) {
+      const d = tl.days[i];
+      const fitZ = computeAutoDayZoom(d);
+      const seenDay = new Set();
+      for (let j = 0; j < d.segments.length; j++) {
+        const p = d.segments[j].points[0];
+        const dk = `${Math.round(p[0] * 10)},${Math.round(p[1] * 10)}`;
+        if (seenDay.has(dk)) continue;
+        seenDay.add(dk);
+        urls.push(...buildTileUrlsForPoint(p[0], p[1], Math.max(9, Math.min(13, fitZ)), 2));
+        urls.push(...buildTileUrlsForPoint(p[0], p[1], 11, 1));
+      }
+    }
+
+    // 3. Wave 2: 100% of ALL visited hubs across the entire file (sorted most-visited first!)
+    const allHubs = Array.from(hubMap.values()).sort((a, b) => b.hits - a.hits);
+    // Regional Z9 + Metro Z11 for EVERY visited place in the JSON!
+    for (let i = 0; i < allHubs.length; i++) {
+      const h = allHubs[i];
+      urls.push(...buildTileUrlsForPoint(h.lat, h.lng, 9, 1));
+      urls.push(...buildTileUrlsForPoint(h.lat, h.lng, 11, 1));
+    }
+    // Detailed City Z13 for top 90 most-visited places!
+    for (let i = 0; i < Math.min(allHubs.length, 90); i++) {
+      const h = allHubs[i];
+      urls.push(...buildTileUrlsForPoint(h.lat, h.lng, 13, 1));
+    }
+    return urls;
+  }
+
+  function warmInitialTiles(tl, onComplete) {
+    const urls = buildStartupPreloadList(tl);
+    const total = urls.length;
+    if (total === 0) { onComplete(); return; }
+
+    const loadTxt = document.getElementById('loading-status-text');
+    const loadFill = document.getElementById('loading-fill');
+    const skipBtn = document.getElementById('btn-skip-preload');
+    skipBtn.classList.add('visible');
+
+    let finished = false;
+    let loaded = 0;
+    let cursor = 0;
+    const targetInitial = Math.min(total, 96);
+
+    const finishUpfront = () => {
+      if (finished) return;
+      finished = true;
+      skipBtn.classList.remove('visible');
+      if (cursor < total) enqueueTiles(urls.slice(cursor), false);
+      onComplete();
+    };
+
+    skipBtn.onclick = finishUpfront;
+    const safetyTimer = setTimeout(finishUpfront, 3200);
+
+    let inWarmBatch = false;
+    function nextBatch() {
+      if (finished || inWarmBatch) return;
+      inWarmBatch = true;
+      try {
+        while (!finished && activePreloads < 16 && cursor < targetInitial) {
+          const url = urls[cursor++];
+          activePreloads++;
+          const img = new Image();
+          img.decoding = 'async';
+          let settled = false;
+          const step = () => {
+            if (settled) return;
+            settled = true;
+            activePreloads--;
+            loaded++;
+            if (!finished) {
+              const pct = Math.min(100, Math.round((loaded / targetInitial) * 100));
+              loadFill.style.width = `${Math.max(8, pct)}%`;
+              loadTxt.textContent = `PRELOADING TOPO MAPS  ${loaded} OF ${targetInitial}`;
+              if (loaded >= targetInitial) {
+                clearTimeout(safetyTimer);
+                finishUpfront();
+                return;
+              }
+              if (!inWarmBatch) nextBatch();
+            }
+          };
+          img.onload = step;
+          img.onerror = step;
+          img.src = url;
+        }
+      } finally {
+        inWarmBatch = false;
+      }
+    }
+    nextBatch();
+  }
+
+  let lastPrefetchedDay = -1;
+  function prefetchLookahead(fromDayIdx, daysAhead) {
+    if (!state.timeline) return;
+    const days = state.timeline.days;
+    const urls = [];
+    const span = state.speedHoursPerSec >= 240 ? 18 : (state.speedHoursPerSec >= 72 ? 8 : daysAhead);
+    const maxDay = Math.min(days.length - 1, fromDayIdx + span);
+
+    for (let i = fromDayIdx; i <= maxDay; i++) {
+      const d = days[i];
+      const z = state.followZoomMode === 'manual' ? state.followZoomLevel : computeAutoDayZoom(d);
+      const radius = z >= 13 ? 2 : 1;
+      const pStart = d.segments[0].points[0];
+      const pEnd = d.segments[d.segments.length - 1].points[d.segments[d.segments.length - 1].points.length - 1];
+      urls.push(...buildTileUrlsForPoint(pStart[0], pStart[1], z, radius));
+      if (Math.abs(pEnd[0] - pStart[0]) > 0.05 || Math.abs(pEnd[1] - pStart[1]) > 0.05) {
+        urls.push(...buildTileUrlsForPoint(pEnd[0], pEnd[1], z, radius));
+      }
+    }
+    enqueueTiles(urls, true);
+  }
+
+  /* ============================================================
+     4. DUAL-CANVAS 100x INCREMENTAL TURBO RENDERER
+     ============================================================ */
+  const overlayCanvas = document.createElement('canvas');
+  overlayCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:410;';
+  map.getContainer().appendChild(overlayCanvas);
+  const ctx = overlayCanvas.getContext('2d');
+
+  const HIST_PAD = 220;
+  const histCanvas = document.createElement('canvas');
+  const hctx = histCanvas.getContext('2d');
+  const histCache = {
+    valid: false, dayIdx: -1, zoom: -1, showAll: false, originX: 0, originY: 0, w: 0, h: 0,
+    south: -90, north: 90, west: -180, east: 180, timelineRef: null
+  };
+
+  let viewW = 1, viewH = 1, viewDpr = 1;
+  function resizeOverlayCanvas() {
+    viewDpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = map.getContainer().clientWidth || 1;
+    viewH = map.getContainer().clientHeight || 1;
+    overlayCanvas.width = Math.round(viewW * viewDpr);
+    overlayCanvas.height = Math.round(viewH * viewDpr);
+    ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
+
+    const hw = viewW + HIST_PAD * 2;
+    const hh = viewH + HIST_PAD * 2;
+    histCanvas.width = Math.round(hw * viewDpr);
+    histCanvas.height = Math.round(hh * viewDpr);
+    hctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
+    histCache.w = hw;
+    histCache.h = hh;
+    histCache.valid = false;
+  }
+  resizeOverlayCanvas();
+
+  function mercYToLat(my) {
+    const n = PI - 2 * PI * my;
+    return (180 / PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  }
+
+  function getMapViewParams() {
+    const z = map.getZoom();
+    const worldSize = 256 * Math.pow(2, z);
+    // Lock canvas origin directly to Leaflet's exact tile-pane coordinate system (zero sub-pixel drift!)
+    if (typeof map.latLngToContainerPoint === 'function') {
+      const c0 = map.latLngToContainerPoint([0, 0]);
+      if (c0 && Number.isFinite(c0.x) && Number.isFinite(c0.y)) {
+        return { z, worldSize, originX: worldSize * 0.5 - c0.x, originY: worldSize * 0.5 - c0.y };
+      }
+    }
+    const c = map.getCenter();
+    const cm = latLngToUnitMercator(c.lat, c.lng);
+    return { z, worldSize, originX: cm[0] * worldSize - viewW * 0.5, originY: cm[1] * worldSize - viewH * 0.5 };
+  }
+
+  // Keep canvas trails locked pixel-for-pixel onto the Esri tiles EVEN during smooth wheel zoom animations!
+  map.on('zoomanim', (e) => {
+    if (!e || typeof map.project !== 'function' || typeof map.containerPointToLatLng !== 'function') return;
+    const oldZ = map.getZoom();
+    const newZ = e.zoom;
+    const scale = Math.pow(2, newZ - oldZ);
+    const oldTL = map.containerPointToLatLng([0, 0]);
+    const newTLProj = map.project(oldTL, newZ);
+    const newCenterProj = map.project(e.center, newZ);
+    const tx = newTLProj.x - (newCenterProj.x - viewW * 0.5);
+    const ty = newTLProj.y - (newCenterProj.y - viewH * 0.5);
+    overlayCanvas.style.transformOrigin = '0 0';
+    overlayCanvas.style.transition = 'transform 0.25s cubic-bezier(0, 0, 0.25, 1)';
+    overlayCanvas.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(6)})`;
+  });
+
+  function drawHistoryDayRange(fromDayIdx, toDayIdx, ws, ox, oy, south, north, west, east, curZoom, boldAll = false) {
+    const days = state.timeline.days;
+    const halfWs = ws * 0.5;
+    let hasGround = false;
+    let hasFlights = false;
+
+    hctx.beginPath();
+    for (let dIdx = fromDayIdx; dIdx < toDayIdx; dIdx++) {
+      const d = days[dIdx];
+      if (d.hasFlight) hasFlights = true;
+      if (d.bbox.maxLat < south || d.bbox.minLat > north || d.bbox.maxLng < west || d.bbox.minLng > east) continue;
+      const segs = d.segments;
+      for (let j = 0; j < segs.length; j++) {
+        const seg = segs[j];
+        if (seg.isFlight || seg.points.length < 2) continue;
+        if (curZoom < 10 && seg.distanceKm < (boldAll ? 0.25 : 0.35)) continue;
+        if (seg.bbox.maxLat < south || seg.bbox.minLat > north || seg.bbox.maxLng < west || seg.bbox.minLng > east) continue;
+
+        const m = seg.merc;
+        const n = m.length;
+        let px = m[0] * ws - ox;
+        let py = m[1] * ws - oy;
+        hctx.moveTo(px, py);
+        hasGround = true;
+        for (let k = 2; k < n; k += 2) {
+          const nx = m[k] * ws - ox;
+          const ny = m[k + 1] * ws - oy;
+          const adx = nx - px;
+          const ady = ny - py;
+          if (adx > halfWs || adx < -halfWs) { hctx.moveTo(nx, ny); px = nx; py = ny; }
+          else if (adx > 0.6 || adx < -0.6 || ady > 0.6 || ady < -0.6 || k === n - 2) {
+            hctx.lineTo(nx, ny);
+            px = nx; py = ny;
+          }
+        }
+      }
+    }
+    if (hasGround) {
+      hctx.strokeStyle = boldAll ? 'rgba(10, 10, 10, 0.44)' : 'rgba(15, 15, 15, 0.16)';
+      hctx.lineWidth = boldAll ? 2.1 : 1.5;
+      hctx.lineCap = 'round';
+      hctx.lineJoin = 'round';
+      hctx.setLineDash([]);
+      hctx.stroke();
+    }
+
+    if (hasFlights) {
+      let drewFlight = false;
+      hctx.beginPath();
+      for (let dIdx = fromDayIdx; dIdx < toDayIdx; dIdx++) {
+        const d = days[dIdx];
+        if (!d.hasFlight) continue;
+        const segs = d.segments;
+        for (let j = 0; j < segs.length; j++) {
+          const seg = segs[j];
+          if (!seg.isFlight || seg.points.length < 2) continue;
+          const m = seg.merc;
+          const n = m.length;
+          let px = m[0] * ws - ox;
+          let py = m[1] * ws - oy;
+          hctx.moveTo(px, py);
+          drewFlight = true;
+          for (let k = 2; k < n; k += 2) {
+            const nx = m[k] * ws - ox;
+            const ny = m[k + 1] * ws - oy;
+            const adx = nx - px;
+            if (adx > halfWs || adx < -halfWs) hctx.moveTo(nx, ny);
+            else hctx.lineTo(nx, ny);
+            px = nx; py = ny;
+          }
+        }
+      }
+      if (drewFlight) {
+        hctx.strokeStyle = boldAll ? 'rgba(255, 90, 0, 0.78)' : 'rgba(255, 90, 0, 0.26)';
+        hctx.lineWidth = boldAll ? 2.1 : 1.5;
+        hctx.setLineDash([7, 6]);
+        hctx.stroke();
+        hctx.setLineDash([]);
+      }
+    }
+
+    // In SHOW ALL mode, stamp crisp visit dots for unique places so stationary visits show up too!
+    if (boldAll) {
+      const seenDot = new Set();
+      hctx.fillStyle = '#FBD043';
+      hctx.strokeStyle = '#0A0A0A';
+      hctx.lineWidth = 1.4;
+      const r = curZoom >= 11 ? 4.0 : (curZoom >= 7 ? 3.2 : 2.6);
+      const cellPx = r * 2.5;
+      for (let dIdx = fromDayIdx; dIdx < toDayIdx; dIdx++) {
+        const d = days[dIdx];
+        if (d.bbox.maxLat < south || d.bbox.minLat > north || d.bbox.maxLng < west || d.bbox.minLng > east) continue;
+        const segs = d.segments;
+        for (let j = 0; j < segs.length; j++) {
+          const seg = segs[j];
+          if (seg.kind !== 'visit') continue;
+          const px = seg.merc[0] * ws - ox;
+          const py = seg.merc[1] * ws - oy;
+          if (px < -10 || px > histCache.w + 10 || py < -10 || py > histCache.h + 10) continue;
+          const dk = `${Math.round(px / cellPx)},${Math.round(py / cellPx)}`;
+          if (seenDot.has(dk)) continue;
+          seenDot.add(dk);
+          hctx.beginPath();
+          hctx.arc(px, py, r, 0, PI * 2);
+          hctx.fill();
+          hctx.stroke();
+        }
+      }
+    }
+  }
+
+  function rebuildHistoryCanvas(vp) {
+    hctx.clearRect(0, 0, histCache.w, histCache.h);
+    histCache.valid = true;
+    histCache.showAll = state.showAllMode;
+    histCache.dayIdx = state.showAllMode ? state.timeline.days.length : state.currentDayIdx;
+    histCache.zoom = vp.z;
+    histCache.originX = vp.originX;
+    histCache.originY = vp.originY;
+    histCache.timelineRef = state.timeline;
+
+    const ws = vp.worldSize;
+    const ox = vp.originX - HIST_PAD;
+    const oy = vp.originY - HIST_PAD;
+    const padPx = 90;
+    const north = mercYToLat(Math.max(0, (oy - padPx) / ws));
+    const south = mercYToLat(Math.min(1, (oy + histCache.h + padPx) / ws));
+    const west = ((ox - padPx) / ws) * 360 - 180;
+    const east = ((ox + histCache.w + padPx) / ws) * 360 - 180;
+    histCache.south = south;
+    histCache.north = north;
+    histCache.west = west;
+    histCache.east = east;
+
+    if (!state.timeline) return;
+    const endIdx = state.showAllMode ? state.timeline.days.length : state.currentDayIdx;
+    if (endIdx <= 0) return;
+    drawHistoryDayRange(0, endIdx, ws, ox, oy, south, north, west, east, vp.z, state.showAllMode);
+  }
+
+  function appendHistoryDays(fromDayIdx, toDayIdx, vp) {
+    if (!state.timeline || toDayIdx <= fromDayIdx) return;
+    const ox = histCache.originX - HIST_PAD;
+    const oy = histCache.originY - HIST_PAD;
+    drawHistoryDayRange(
+      fromDayIdx, toDayIdx, vp.worldSize, ox, oy,
+      histCache.south, histCache.north, histCache.west, histCache.east, vp.z, false
+    );
+    histCache.dayIdx = toDayIdx;
+  }
+
+  function traceSegmentMerc(seg, ws, ox, oy, stopAtPtIdx, endX, endY, prevEndX, prevEndY, connectPrev) {
+    const m = seg.merc;
+    const count = m.length >> 1;
+    if (count < 2) return null;
+    const halfWs = ws * 0.5;
+    const lastIdx = stopAtPtIdx === undefined ? count - 1 : Math.min(count - 1, Math.max(0, stopAtPtIdx));
+    let px = m[0] * ws - ox;
+    let py = m[1] * ws - oy;
+    if (connectPrev && prevEndX !== null && Math.abs(px - prevEndX) < halfWs) {
+      ctx.moveTo(prevEndX, prevEndY);
+      ctx.lineTo(px, py);
+    } else {
+      ctx.moveTo(px, py);
+    }
+    for (let i = 1; i <= lastIdx; i++) {
+      const nx = m[i * 2] * ws - ox;
+      const ny = m[i * 2 + 1] * ws - oy;
+      const adx = nx - px;
+      if (adx > halfWs || adx < -halfWs) ctx.moveTo(nx, ny);
+      else ctx.lineTo(nx, ny);
+      px = nx; py = ny;
+    }
+    if (endX !== undefined && endY !== undefined) {
+      if (Math.abs(endX - px) > halfWs) ctx.moveTo(endX, endY);
+      else ctx.lineTo(endX, endY);
+      px = endX; py = endY;
+    }
+    return [px, py];
+  }
+
+  function renderCanvas() {
+    ctx.clearRect(0, 0, viewW, viewH);
+    if (!state.timeline) return;
+
+    const vp = getMapViewParams();
+    const ws = vp.worldSize;
+    const ox = vp.originX;
+    const oy = vp.originY;
+
+    const drawHist = state.showAllMode || (state.buildUpMode && state.currentDayIdx > 0);
+    if (drawHist && !state.isZooming) {
+      const dx = histCache.originX - ox;
+      const dy = histCache.originY - oy;
+      const targetDayIdx = state.showAllMode ? state.timeline.days.length : state.currentDayIdx;
+      const needsFullRebuild = !histCache.valid
+        || histCache.timelineRef !== state.timeline
+        || histCache.showAll !== state.showAllMode
+        || histCache.zoom !== vp.z
+        || targetDayIdx < histCache.dayIdx
+        || Math.abs(dx) > HIST_PAD - 40
+        || Math.abs(dy) > HIST_PAD - 40;
+      if (needsFullRebuild) {
+        rebuildHistoryCanvas(vp);
+      } else if (!state.showAllMode && targetDayIdx > histCache.dayIdx) {
+        appendHistoryDays(histCache.dayIdx, targetDayIdx, vp);
+      }
+      ctx.drawImage(histCanvas, histCache.originX - ox - HIST_PAD, histCache.originY - oy - HIST_PAD, histCache.w, histCache.h);
+    }
+
+    if (state.showAllMode) {
+      state.renderedStops.length = 0;
+      return;
+    }
+
+    const cm = latLngToUnitMercator(state.curLat, state.curLng);
+    const curX = cm[0] * ws - ox;
+    const curY = cm[1] * ws - oy;
+
+    state.renderedStops.length = 0;
+    const activeDay = state.timeline.days[state.currentDayIdx];
+    const activeIdx = state.activeSegIdx;
+    if (activeDay) {
+      const segs = activeDay.segments;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Pass 1: Continuous batched ground trail for today (exact sync with live dot!)
+      let hasGroundToday = false;
+      let hasFlightToday = false;
+      let prevEndPt = null;
+      let prevEndGeo = null;
+      ctx.beginPath();
+      for (let i = 0; i < segs.length; i++) {
+        const seg = segs[i];
+        if (seg.id > activeIdx) break;
+        if (seg.points.length < 2) {
+          // Track visit position so next activity bridges cleanly from the stop!
+          const vx = seg.merc[0] * ws - ox;
+          const vy = seg.merc[1] * ws - oy;
+          prevEndPt = [vx, vy];
+          prevEndGeo = seg.points[0];
+          continue;
+        }
+        if (seg.isFlight) {
+          hasFlightToday = true;
+          prevEndPt = null;
+          prevEndGeo = null;
+          continue;
+        }
+        const canBridge = prevEndGeo !== null
+          && Math.abs(prevEndGeo[0] - seg.points[0][0]) < 0.035
+          && Math.abs(prevEndGeo[1] - seg.points[0][1]) < 0.045;
+        let endInfo;
+        if (seg.id === activeIdx) {
+          // Exact timestamp-locked tip: ends at the exact live dot pixel (curX, curY)!
+          endInfo = traceSegmentMerc(
+            seg, ws, ox, oy, state.activePtIdx, curX, curY,
+            prevEndPt ? prevEndPt[0] : null, prevEndPt ? prevEndPt[1] : null, canBridge
+          );
+        } else {
+          endInfo = traceSegmentMerc(
+            seg, ws, ox, oy, undefined, undefined, undefined,
+            prevEndPt ? prevEndPt[0] : null, prevEndPt ? prevEndPt[1] : null, canBridge
+          );
+        }
+        if (endInfo) {
+          prevEndPt = endInfo;
+          prevEndGeo = seg.points[seg.points.length - 1];
+          hasGroundToday = true;
+        }
+      }
+      if (hasGroundToday) {
+        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+        ctx.lineWidth = 6.8;
+        ctx.stroke();
+        ctx.strokeStyle = '#0070F3';
+        ctx.lineWidth = 3.6;
+        ctx.stroke();
+      }
+
+      // Pass 2: Batched flight trails (1 halo + 1 dashed orange stroke, exact dot sync!)
+      if (hasFlightToday) {
+        ctx.beginPath();
+        for (let i = 0; i < segs.length; i++) {
+          const seg = segs[i];
+          if (seg.id > activeIdx) break;
+          if (!seg.isFlight || seg.points.length < 2) continue;
+          if (seg.id === activeIdx) {
+            traceSegmentMerc(seg, ws, ox, oy, state.activePtIdx, curX, curY, null, null, false);
+          } else {
+            traceSegmentMerc(seg, ws, ox, oy, undefined, undefined, undefined, null, null, false);
+          }
+        }
+        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+        ctx.lineWidth = 7.0;
+        ctx.stroke();
+        ctx.strokeStyle = '#FF5A00';
+        ctx.lineWidth = 3.6;
+        ctx.setLineDash([7, 6]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      for (let i = 0; i < segs.length; i++) {
+        const seg = segs[i];
+        if (seg.id > activeIdx) break;
+        if (seg.kind !== 'visit') continue;
+        const px = seg.merc[0] * ws - ox;
+        const py = seg.merc[1] * ws - oy;
+        state.renderedStops.push({ x: px, y: py, seg });
+        const hovered = state.hoveredStopSegId === seg.id;
+        ctx.beginPath();
+        ctx.arc(px, py, hovered ? 7.5 : 5.2, 0, PI * 2);
+        ctx.fillStyle = hovered ? '#FF5A00' : '#FBD043';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#0A0A0A';
+        ctx.stroke();
+      }
+    }
+
+    const isFlightNow = state.curMode === 'FLYING';
+    const coreColor = isFlightNow ? '#FF5A00' : '#0070F3';
+
+    const pulseR = 12 + (state.pulsePhase % 1) * 20;
+    const pulseA = (1 - (state.pulsePhase % 1)) * 0.65;
+    ctx.beginPath();
+    ctx.arc(curX, curY, pulseR, 0, PI * 2);
+    ctx.strokeStyle = isFlightNow ? `rgba(255, 90, 0, ${pulseA})` : `rgba(0, 112, 243, ${pulseA})`;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(curX, curY, 11, 0, PI * 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(curX, curY, 8.5, 0, PI * 2);
+    ctx.fillStyle = '#0A0A0A';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(curX, curY, 4.8, 0, PI * 2);
+    ctx.fillStyle = coreColor;
+    ctx.fill();
+  }
+
+  /* ============================================================
+     5. FOLLOW ZOOM 4-CHOICE PICKER + LIVE KM SCREEN SCALE
+     ============================================================ */
+  const screenKmReadout = document.getElementById('screen-km-readout');
+  const settingsZoomStatus = document.getElementById('settings-zoom-status');
+  const autoScaleSub = document.getElementById('auto-scale-sub');
+  const autoCamBtnEl = document.getElementById('btn-autocam');
+  const showAllBtnEl = document.getElementById('btn-show-all');
+  const fitAllBtnEl = document.getElementById('btn-fit-all');
+  const zoomChoiceBtns = Array.from(document.querySelectorAll('#zoom-choices .zoom-choice-btn'));
+  const kmLabelEls = FOLLOW_ZOOMS.map(z => ({ z, el: document.querySelector(`[data-km-for="${z}"]`) }));
+
+  function refreshScreenKmLabels() {
+    const c = map.getCenter();
+    const curZ = Math.round(map.getZoom());
+    const effW = viewW > 320 ? viewW : 320;
+    const liveKm = computeScreenWidthKmAt(c.lat, curZ, effW);
+    const txt = `SCREEN ~${formatKmWidth(liveKm)}`;
+    if (domCache.screenKm !== txt) {
+      domCache.screenKm = txt;
+      screenKmReadout.textContent = txt;
+    }
+    for (let i = 0; i < kmLabelEls.length; i++) {
+      const item = kmLabelEls[i];
+      if (item.el) item.el.textContent = formatKmWidth(computeScreenWidthKmAt(c.lat, item.z, effW));
+    }
+    if (autoScaleSub) {
+      autoScaleSub.textContent = 'FIT DAY';
+    }
+  }
+
+  function updateFollowZoomUI() {
+    zoomChoiceBtns.forEach(btn => {
+      const zVal = btn.dataset.z;
+      btn.classList.remove('active', 'active-auto');
+      if (state.followZoomMode === 'auto' && zVal === 'auto') btn.classList.add('active-auto');
+      else if (state.followZoomMode === 'manual' && Number(zVal) === state.followZoomLevel) btn.classList.add('active');
+    });
+    const scaleName = ZOOM_NAMES[state.followZoomLevel] || `Z${state.followZoomLevel}`;
+    settingsZoomStatus.textContent = state.showAllMode
+      ? 'SHOWING ALL'
+      : (state.autoCam
+        ? (state.followZoomMode === 'auto' ? 'AUTO FIT DAY' : `FOLLOW ${scaleName}`)
+        : 'FOLLOW OFF');
+    refreshScreenKmLabels();
+  }
+
+  function setShowAll(on) {
+    if (!state.timeline) return;
+    state.showAllMode = on;
+    if (showAllBtnEl) {
+      showAllBtnEl.classList.toggle('active-orange', on);
+      showAllBtnEl.textContent = on ? 'EXIT ALL' : 'SHOW ALL';
+    }
+    if (fitAllBtnEl) fitAllBtnEl.classList.toggle('active-orange', on);
+    histCache.valid = false;
+
+    if (on) {
+      if (state.playing) setPlaying(false);
+      if (state.autoCam) setAutoCam(false);
+      fitAllVisible();
+      updateFollowZoomUI();
+      renderCanvas();
+    } else {
+      updateFollowZoomUI();
+      syncFrame(true);
+    }
+  }
+
+  zoomChoiceBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (state.showAllMode) setShowAll(false);
+      const zVal = btn.dataset.z;
+      if (zVal === 'auto') {
+        state.followZoomMode = 'auto';
+        if (!state.autoCam) setAutoCam(true);
+        if (state.timeline) {
+          const target = computeAutoCameraTarget();
+          state.camLat = target.lat;
+          state.camLng = target.lng;
+          state.camZoom = target.zoom;
+          state.lastZoomChangeMs = performance.now();
+          camSetView([target.lat, target.lng], target.zoom, { animate: true, duration: 0.35 });
+          prefetchLookahead(state.currentDayIdx, 4);
+        }
+      } else {
+        const z = Number(zVal);
+        state.followZoomMode = 'manual';
+        state.followZoomLevel = z;
+        if (!state.autoCam) setAutoCam(true);
+        state.camZoom = z;
+        state.lastZoomChangeMs = performance.now();
+        if (state.timeline) {
+          camSetView([state.curLat, state.curLng], z, { animate: false });
+          prefetchLookahead(state.currentDayIdx, 4);
+        }
+      }
+      updateFollowZoomUI();
+    });
+  });
+
+  // Immediately guard against Auto-Cam pan/zoom fights the instant the user touches the mouse wheel!
+  map.getContainer().addEventListener('wheel', () => {
+    state.programmaticZoom = false;
+    state.userZoomLockUntil = performance.now() + 420;
+    state.lastZoomChangeMs = performance.now();
+    if (state.followZoomMode === 'auto') {
+      state.followZoomMode = 'manual';
+      state.followZoomLevel = Math.round(map.getZoom());
+      updateFollowZoomUI();
+    }
+  }, { passive: true });
+
+  map.on('dragstart', () => { if (state.autoCam) setAutoCam(false); });
+  map.on('zoomstart', () => {
+    state.isZooming = true;
+    if (!state.programmaticZoom) {
+      state.userZoomLockUntil = performance.now() + 420;
+      state.lastZoomChangeMs = performance.now();
+    }
+  });
+  map.on('zoomend', () => {
+    const wasUserZoom = !state.programmaticZoom;
+    state.isZooming = false;
+    state.programmaticZoom = false;
+    overlayCanvas.style.transition = 'none';
+    overlayCanvas.style.transform = 'none';
+    const c = map.getCenter();
+    const newZ = Math.round(map.getZoom());
+    state.camLat = c.lat;
+    state.camLng = c.lng;
+    state.camZoom = newZ;
+
+    // If the user zoomed via mouse wheel or +/- buttons, cleanly lock Follow Zoom to their chosen level!
+    if (wasUserZoom && !state.showAllMode) {
+      state.followZoomMode = 'manual';
+      state.followZoomLevel = newZ;
+      state.userZoomLockUntil = performance.now() + 260;
+      state.lastZoomChangeMs = performance.now();
+      updateFollowZoomUI();
+      if (state.timeline) prefetchLookahead(state.currentDayIdx, 3);
+    } else {
+      refreshScreenKmLabels();
+    }
+    histCache.valid = false;
+    renderCanvas();
+  });
+  map.on('move viewreset', () => {
+    if (!state.autoCam && state.camInitialized) {
+      const c = map.getCenter();
+      state.camLat = c.lat;
+      state.camLng = c.lng;
+      state.camZoom = Math.round(map.getZoom());
+    }
+    if (!state.isZooming && !state.suppressMoveRender) renderCanvas();
+  });
+
+  function setAutoCam(on) {
+    state.autoCam = on;
+    autoCamBtnEl.classList.toggle('active-blue', on);
+    autoCamBtnEl.textContent = on ? 'FOLLOW ON' : 'FOLLOW OFF';
+    if (on && state.timeline) {
+      const c = map.getCenter();
+      state.camLat = c.lat;
+      state.camLng = c.lng;
+      state.camZoom = Math.round(map.getZoom());
+    }
+    updateFollowZoomUI();
+  }
+
+  const mapStopTip = document.getElementById('map-stop-tooltip');
+  const mapContainerEl = map.getContainer();
+  let stopTipVisible = false;
+  map.on('mousemove', (e) => {
+    const stops = state.renderedStops;
+    if (!stops.length) {
+      if (stopTipVisible) {
+        stopTipVisible = false;
+        mapStopTip.style.display = 'none';
+        mapContainerEl.style.cursor = '';
+      }
+      return;
+    }
+    const pt = e.containerPoint;
+    let hit = null;
+    for (let i = stops.length - 1; i >= 0; i--) {
+      const s = stops[i];
+      const dx = pt.x - s.x, dy = pt.y - s.y;
+      if (dx * dx + dy * dy < 144) { hit = s; break; }
+    }
+    const newId = hit ? hit.seg.id : null;
+    if (newId !== state.hoveredStopSegId) { state.hoveredStopSegId = newId; renderCanvas(); }
+    if (hit) {
+      const seg = hit.seg;
+      const durMin = Math.max(1, Math.round((seg.endMs - seg.startMs) / 60000));
+      const durStr = durMin >= 60 ? `${Math.floor(durMin / 60)}h ${durMin % 60}m` : `${durMin}m`;
+      if (!stopTipVisible) {
+        stopTipVisible = true;
+        mapStopTip.style.display = 'block';
+        mapContainerEl.style.cursor = 'pointer';
+      }
+      mapStopTip.textContent = `${formatTimeDisplay(seg.startMs)}  ${describeSegmentTitle(seg)} (${durStr})`;
+      mapStopTip.style.left = `${Math.min(viewW - 230, pt.x + 14)}px`;
+      mapStopTip.style.top = `${Math.max(12, pt.y - 34)}px`;
+    } else if (stopTipVisible) {
+      stopTipVisible = false;
+      mapStopTip.style.display = 'none';
+      mapContainerEl.style.cursor = '';
+    }
+  });
+  map.on('click', () => {
+    if (state.hoveredStopSegId !== null && state.timeline) {
+      const seg = state.timeline.segments[state.hoveredStopSegId];
+      if (seg) { state.currentMs = seg.startMs; syncFrame(true); }
+    }
+  });
+
+  /* ============================================================
+     6. SMART AUTO-FIT TOWERING CITY HEADLINE (CACHED, ZERO REFLOW!)
+     ============================================================ */
+  const cityWrapEl = document.getElementById('city-fit-wrap');
+  const cityEl = document.getElementById('city-display');
+  const cityFitCache = new Map();
+
+  function fitCityHeadline() {
+    if (!cityWrapEl || !cityEl) return;
+    const availW = Math.max(140, cityWrapEl.clientWidth - 2);
+    const cacheKey = `${cityEl.textContent}|${availW}`;
+    const cached = cityFitCache.get(cacheKey);
+    if (cached) {
+      cityEl.style.fontSize = cached.fontSize;
+      cityEl.style.transform = cached.transform;
+      return;
+    }
+    cityEl.style.transform = 'none';
+    cityEl.style.fontSize = '100px';
+    const measuredW = cityEl.scrollWidth || 1;
+    let fontSize, transform;
+    if (measuredW <= availW) {
+      fontSize = '100px';
+      transform = 'scaleY(1.04)';
+    } else {
+      const fittedSize = Math.max(36, Math.floor(100 * (availW / measuredW)));
+      fontSize = `${fittedSize}px`;
+      const stretchY = Math.min(1.42, Math.max(1.04, 84 / Math.max(36, fittedSize * 0.80)));
+      transform = `scaleY(${stretchY.toFixed(2)})`;
+    }
+    cityEl.style.fontSize = fontSize;
+    cityEl.style.transform = transform;
+    if (cityFitCache.size > 400) cityFitCache.clear();
+    cityFitCache.set(cacheKey, { fontSize, transform });
+  }
+
+  window.addEventListener('resize', () => {
+    map.invalidateSize();
+    resizeOverlayCanvas();
+    fitCityHeadline();
+    refreshScreenKmLabels();
+    resizeDayStrip();
+    drawDayStrip();
+    renderCanvas();
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { cityFitCache.clear(); fitCityHeadline(); });
+  }
+
+  /* ============================================================
+     7. POSITION LOOKUP & FOLLOW ZOOM TARGET (Strictly Z9..Z15!)
+     ============================================================ */
+  function findSegmentAtTime(ms) {
+    const segs = state.timeline.segments;
+    const cur = state.activeSegIdx;
+    if (cur >= 0 && cur < segs.length) {
+      const s = segs[cur];
+      if (ms >= s.startMs && (cur + 1 >= segs.length || ms < segs[cur + 1].startMs)) return cur;
+      if (cur + 1 < segs.length && ms >= segs[cur + 1].startMs && (cur + 2 >= segs.length || ms < segs[cur + 2].startMs)) return cur + 1;
+    }
+    let lo = 0, hi = segs.length - 1, ans = 0;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (segs[mid].startMs <= ms) { ans = mid; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    return ans;
+  }
+
+  function computePositionAt(ms) {
+    const segs = state.timeline.segments;
+    const idx = findSegmentAtTime(ms);
+    const seg = segs[idx];
+    let lat, lng, distKm = seg.cumDistStart;
+    let ptIdx = 0;
+    let isMoving = seg.kind === 'activity';
+    let modeLabel = seg.kind === 'visit' ? describeVisitBadge(seg) : seg.mode;
+
+    if (seg.points.length === 1 || ms <= seg.startMs) {
+      lat = seg.points[0][0]; lng = seg.points[0][1];
+      ptIdx = 0;
+    } else if (ms >= seg.endMs) {
+      const last = seg.points[seg.points.length - 1];
+      lat = last[0]; lng = last[1]; distKm = seg.cumDistEnd;
+      ptIdx = seg.points.length - 1;
+      isMoving = false;
+      modeLabel = 'STOPPED';
+    } else {
+      const pts = seg.points;
+      const ptTimes = seg.pointTimes;
+      if (ptTimes && ptTimes.length === pts.length) {
+        let k = 0;
+        const maxK = ptTimes.length - 2;
+        if (maxK > 16) {
+          let lo = 0, hi = maxK;
+          while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            if (ptTimes[mid + 1] <= ms) { k = mid + 1; lo = mid + 1; }
+            else hi = mid - 1;
+          }
+          if (k > maxK) k = maxK;
+        } else {
+          while (k < maxK && ptTimes[k + 1] <= ms) k++;
+        }
+        ptIdx = k;
+        const span = Math.max(1, ptTimes[k + 1] - ptTimes[k]);
+        const f = Math.max(0, Math.min(1, (ms - ptTimes[k]) / span));
+        lat = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f;
+        lng = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f;
+        const frac = (ms - seg.startMs) / Math.max(1, seg.endMs - seg.startMs);
+        distKm = seg.cumDistStart + seg.distanceKm * frac;
+      } else {
+        const frac = (ms - seg.startMs) / Math.max(1, seg.endMs - seg.startMs);
+        distKm = seg.cumDistStart + seg.distanceKm * frac;
+        const scaled = frac * (pts.length - 1);
+        const i0 = Math.min(pts.length - 2, Math.floor(scaled));
+        ptIdx = i0;
+        const f = scaled - i0;
+        lat = pts[i0][0] + (pts[i0 + 1][0] - pts[i0][0]) * f;
+        lng = pts[i0][1] + (pts[i0 + 1][1] - pts[i0][1]) * f;
+      }
+    }
+    return { segIdx: idx, ptIdx, seg, lat, lng, mode: modeLabel, isMoving, distKm };
+  }
+
+  // TRUE DAY-FITTING AUTO ZOOM:
+  // Computes exact integer zoom so the ENTIRE day's trip fits cleanly inside the map viewport!
+  function computeAutoDayZoom(d) {
+    if (!d || !d.mercBox) return 13;
+    const mb = d.mercBox;
+    const availW = Math.max(240, viewW * 0.72);
+    const availH = Math.max(200, viewH * 0.66);
+
+    if (mb.wrapsAntimeridian) return 4;
+
+    const spanX = Math.max(1e-6, mb.maxX - mb.minX);
+    const spanY = Math.max(1e-6, mb.maxY - mb.minY);
+    const zx = Math.floor(Math.log2(availW / (256 * spanX)));
+    const zy = Math.floor(Math.log2(availH / (256 * spanY)));
+    let fitZ = Math.min(zx, zy);
+
+    // Clamp cleanly: quiet single-neighborhood day caps at Z15 (Street);
+    // normal trips fit at Z8..Z15; long flights zoom out enough (down to Z3) so the whole flight fits!
+    const minAllowed = (d.hasFlight || d.distanceKm > 250) ? 3 : 8;
+    const maxAllowed = (state.playing && state.speedHoursPerSec >= 240) ? 12 : 15;
+    if (d.distanceKm < 0.35 && fitZ > 14) fitZ = 14;
+    return Math.max(minAllowed, Math.min(maxAllowed, fitZ));
+  }
+
+  function computeTargetZoom(seg) {
+    if (state.followZoomMode === 'manual') return state.followZoomLevel;
+    const d = state.timeline?.days[state.currentDayIdx];
+    return d ? computeAutoDayZoom(d) : 13;
+  }
+
+  // Returns exact camera target (lat, lng, zoom):
+  // - AUTO mode: frames the WHOLE DAY'S TRIP cleanly at fitZ!
+  // - Manual scale (STREET/CITY/METRO/REGION): smoothly follows the live dot at that exact scale!
+  function computeAutoCameraTarget() {
+    const d = state.timeline?.days[state.currentDayIdx];
+    if (state.followZoomMode === 'auto' && d && d.mercBox) {
+      const zoom = computeAutoDayZoom(d);
+      if (d.mercBox.wrapsAntimeridian) {
+        return { lat: state.curLat, lng: state.curLng, zoom };
+      }
+      return { lat: d.mercBox.centerLat, lng: d.mercBox.centerLng, zoom };
+    }
+    return { lat: state.curLat, lng: state.curLng, zoom: state.followZoomLevel };
+  }
+
+  /* ============================================================
+     8. DIRECT-SLIDER YEAR-ANNOTATED TIMELINE BAR (NO REDUNDANT SCRUBBER!)
+     ============================================================ */
+  const dayStripCanvas = document.getElementById('day-strip-canvas');
+  const dayStripCtx = dayStripCanvas.getContext('2d');
+  const stripBgCanvas = document.createElement('canvas');
+  const stripBgCtx = stripBgCanvas.getContext('2d');
+  const dayTooltip = document.getElementById('day-strip-tooltip');
+  let draggingStrip = false;
+  let stripW = 0, stripH = 28, stripTimelineRef = null, lastHoveredStripIdx = -1, lastStripDrawX = -999;
+
+  function renderYearMarkers() {
+    const el = document.getElementById('ruler-years');
+    el.innerHTML = '';
+    if (!state.timeline || state.timeline.days.length === 0) return;
+    const days = state.timeline.days;
+    const seen = new Set();
+    const total = days.length;
+    let lastPct = -15;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < total; i++) {
+      const yr = days[i].year;
+      if (!seen.has(yr)) {
+        seen.add(yr);
+        const pct = (i / total) * 100;
+        if (pct - lastPct < 7 && i > 0) continue;
+        lastPct = pct;
+        const span = document.createElement('span');
+        span.className = 'ruler-year-mark';
+        span.style.left = `${Math.min(94, pct)}%`;
+        span.textContent = yr;
+        frag.appendChild(span);
+      }
+    }
+    el.appendChild(frag);
+  }
+
+  function resizeDayStrip() {
+    if (!state.timeline) return;
+    const w = dayStripCanvas.clientWidth;
+    if (!w) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    stripW = w;
+    stripH = 28;
+    stripTimelineRef = state.timeline;
+    lastStripDrawX = -999;
+
+    const pw = Math.round(w * dpr);
+    const ph = Math.round(stripH * dpr);
+    dayStripCanvas.width = pw;
+    dayStripCanvas.height = ph;
+    dayStripCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    stripBgCanvas.width = pw;
+    stripBgCanvas.height = ph;
+    stripBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Pre-render static slider track (future gray + year divider lines + orange flight caps) ONCE!
+    stripBgCtx.fillStyle = '#EAE5D9';
+    stripBgCtx.fillRect(0, 0, w, stripH);
+    stripBgCtx.fillStyle = '#D1CBC0';
+    stripBgCtx.fillRect(0, 6, w, stripH - 6);
+
+    const days = state.timeline.days;
+    const n = days.length;
+    const cellW = w / n;
+    const capW = Math.max(2.5, cellW);
+
+    // Year divider hairlines inside the slider track
+    stripBgCtx.fillStyle = 'rgba(10, 10, 10, 0.22)';
+    for (let i = 1; i < n; i++) {
+      if (days[i].year !== days[i - 1].year) {
+        stripBgCtx.fillRect(Math.round(i * cellW), 0, 1.5, stripH);
+      }
+    }
+
+    // Orange top ticks for flight days
+    stripBgCtx.fillStyle = '#FF5A00';
+    for (let i = 0; i < n; i++) {
+      if (days[i].hasFlight) stripBgCtx.fillRect(i * cellW, 0, capW, 6);
+    }
+  }
+
+  function drawDayStrip() {
+    if (!state.timeline) return;
+    const curW = dayStripCanvas.clientWidth;
+    if (!curW) return;
+    if (curW !== stripW || stripTimelineRef !== state.timeline) resizeDayStrip();
+
+    const days = state.timeline.days;
+    const n = days.length;
+    if (!n) return;
+    const d = days[state.currentDayIdx];
+    const dayFrac = d ? Math.max(0, Math.min(1, (state.currentMs - d.startMs) / Math.max(1, d.endMs - d.startMs))) : 0;
+    const exactPos = ((state.currentDayIdx + dayFrac) / n) * stripW;
+    const quantX = Math.round(exactPos * 2) * 0.5;
+    if (quantX === lastStripDrawX && !draggingStrip) return;
+    lastStripDrawX = quantX;
+
+    // 1 instant blit + elapsed bar + tactile slider playhead thumb!
+    dayStripCtx.drawImage(stripBgCanvas, 0, 0, stripW, stripH);
+    if (quantX > 0) {
+      dayStripCtx.fillStyle = '#2B2825';
+      dayStripCtx.fillRect(0, 6, quantX, stripH - 6);
+    }
+
+    // Crisp Cobalt Blue playhead + Pitch Black top-cap slider handle
+    const thumbW = 10;
+    const tx = Math.max(0, Math.min(stripW - thumbW, quantX - thumbW * 0.5));
+    dayStripCtx.fillStyle = '#0070F3';
+    dayStripCtx.fillRect(tx, 0, thumbW, stripH);
+    dayStripCtx.fillStyle = '#0A0A0A';
+    dayStripCtx.fillRect(tx, 0, thumbW, 5);
+    dayStripCtx.fillStyle = '#FFFFFF';
+    dayStripCtx.fillRect(tx + 4, 8, 2, stripH - 11);
+  }
+
+  function showStripTooltipAt(clientX, rect) {
+    const days = state.timeline.days;
+    const frac = Math.max(0, Math.min(0.9999, (clientX - rect.left) / rect.width));
+    const exact = frac * days.length;
+    const idx = Math.min(days.length - 1, Math.floor(exact));
+    const dayFrac = exact - idx;
+    const d = days[idx];
+    if (!d) return;
+    const previewMs = d.startMs + (d.endMs - d.startMs) * dayFrac;
+    const key = (idx << 6) | Math.floor(dayFrac * 48);
+    if (key !== lastHoveredStripIdx || draggingStrip) {
+      lastHoveredStripIdx = key;
+      dayTooltip.style.display = 'block';
+      dayTooltip.textContent = `DAY ${idx + 1}   ${d.ddmmyy}   ${formatTimeDisplay(previewMs)}   ${d.primaryCity.toUpperCase()}${d.hasFlight ? '  FLIGHT' : ''}`;
+    }
+    const tipX = Math.min(window.innerWidth - dayTooltip.offsetWidth - 12, Math.max(12, clientX - dayTooltip.offsetWidth / 2));
+    dayTooltip.style.left = `${tipX}px`;
+    dayTooltip.style.top = `${rect.top - 34}px`;
+  }
+
+  function scrubStripAt(clientX, snap) {
+    if (!state.timeline) return;
+    if (state.showAllMode) setShowAll(false);
+    const rect = dayStripCanvas.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(0.9999, (clientX - rect.left) / rect.width));
+    const days = state.timeline.days;
+    const exact = frac * days.length;
+    const idx = Math.min(days.length - 1, Math.floor(exact));
+    const dayFrac = exact - idx;
+    const d = days[idx];
+    state.currentDayIdx = idx;
+    state.currentMs = d.startMs + (d.endMs - d.startMs) * dayFrac;
+    syncFrame(snap);
+    drawDayStrip();
+    showStripTooltipAt(clientX, rect);
+  }
+
+  dayStripCanvas.addEventListener('mousedown', (e) => { draggingStrip = true; scrubStripAt(e.clientX, true); });
+  window.addEventListener('mousemove', (e) => { if (draggingStrip) scrubStripAt(e.clientX, false); }, { passive: true });
+  window.addEventListener('mouseup', () => {
+    if (draggingStrip) {
+      draggingStrip = false;
+      dayTooltip.style.display = 'none';
+      scheduleLogTabRender(true);
+    }
+  }, { passive: true });
+  dayStripCanvas.addEventListener('touchstart', (e) => {
+    if (!e.touches.length) return;
+    draggingStrip = true;
+    scrubStripAt(e.touches[0].clientX, true);
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (draggingStrip && e.touches.length) scrubStripAt(e.touches[0].clientX, false);
+  }, { passive: true });
+  window.addEventListener('touchend', () => {
+    if (draggingStrip) {
+      draggingStrip = false;
+      dayTooltip.style.display = 'none';
+      scheduleLogTabRender(true);
+    }
+  }, { passive: true });
+
+  dayStripCanvas.addEventListener('mousemove', (e) => {
+    if (!state.timeline || draggingStrip) return;
+    showStripTooltipAt(e.clientX, dayStripCanvas.getBoundingClientRect());
+  }, { passive: true });
+  dayStripCanvas.addEventListener('mouseleave', () => {
+    if (draggingStrip) return;
+    lastHoveredStripIdx = -1;
+    dayTooltip.style.display = 'none';
+  });
+
+  /* ============================================================
+     9. 5X MASSIVE DAY-CHANGE POP-UP (ZERO-REFLOW) & HUD
+     ============================================================ */
+  const bannerEl = document.getElementById('day-banner');
+  const megaEl = document.getElementById('day-mega-pop');
+  const pulseEl = document.getElementById('day-pulse-bar');
+  const bannerDayNumEl = document.getElementById('banner-day-num');
+  const bannerDateEl = document.getElementById('banner-date');
+  const megaKickerEl = document.getElementById('mega-kicker');
+  const megaDayNumEl = document.getElementById('mega-daynum');
+  const megaDateEl = document.getElementById('mega-date');
+  const spineBodyEl = document.getElementById('spine-body');
+  const playBtnEl = document.getElementById('btn-play');
+  const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+  let megaTimer = null;
+  let pulseAnim = null;
+  function triggerDayBanner(dayIdx, gapDays) {
+    const d = state.timeline.days[dayIdx];
+    const isLeap = gapDays > 1 || d.hasFlight;
+    const ddmmyy = d.ddmmyy;
+
+    // Resting bar: ONLY Day Number + DD/MM/YY
+    bannerDayNumEl.textContent = gapDays > 1 ? `SKIPPED ${gapDays}D` : `DAY ${dayIdx + 1}`;
+    bannerDateEl.textContent = ddmmyy;
+
+    // 5X Massive Pop-Up: ONLY Day Number + DD/MM/YY
+    megaKickerEl.textContent = gapDays > 1
+      ? `SKIPPED ${gapDays} DAYS`
+      : (d.hasFlight ? 'FLIGHT DAY' : 'NEW DAY');
+    megaDayNumEl.textContent = `DAY ${dayIdx + 1}`;
+    megaDateEl.textContent = ddmmyy;
+
+    megaEl.classList.toggle('is-leap', isLeap);
+    megaEl.classList.add('show');
+    bannerEl.classList.add('muted-behind');
+
+    pulseEl.classList.toggle('gap', isLeap);
+    if (typeof pulseEl.animate === 'function') {
+      if (pulseAnim) pulseAnim.cancel();
+      pulseAnim = pulseEl.animate(
+        [
+          { transform: 'scaleX(0)', opacity: 1 },
+          { transform: 'scaleX(1)', opacity: 1, offset: 0.55 },
+          { transform: 'scaleX(1)', opacity: 0 }
+        ],
+        { duration: 650, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+      );
+    } else {
+      pulseEl.classList.remove('animate');
+      void pulseEl.offsetWidth;
+      pulseEl.classList.add('animate');
+    }
+
+    const holdMs = state.playing && state.speedHoursPerSec >= 72 ? 420 : (isLeap ? 1150 : 850);
+    clearTimeout(megaTimer);
+    megaTimer = setTimeout(() => {
+      megaEl.classList.remove('show');
+      bannerEl.classList.remove('muted-behind');
+    }, holdMs);
+  }
+
+  const regionEl = document.getElementById('region-display');
+  const csCityEl = document.getElementById('cs-city');
+  const modeEl = document.getElementById('mode-display');
+  const dateEl = document.getElementById('date-display');
+  const timeEl = document.getElementById('time-display');
+  const csTimeEl = document.getElementById('cs-time');
+
+  // Event delegation on #spine-body (1 listener instead of hundreds per day flip!)
+  const logRowMap = new Map();
+  let activeLogEl = null;
+  let lastLogRenderMs = 0;
+  let logRenderTimer = null;
+
+  spineBodyEl.addEventListener('click', (e) => {
+    if (!state.timeline) return;
+    const logRow = e.target.closest('.log-entry');
+    if (logRow) {
+      const seg = state.timeline.segments[Number(logRow.dataset.segId)];
+      if (seg) { state.currentMs = seg.startMs; syncFrame(true); }
+      return;
+    }
+    const tripCard = e.target.closest('.trip-card');
+    if (tripCard) {
+      const startDayIdx = Number(tripCard.dataset.startDay);
+      if (Number.isFinite(startDayIdx)) {
+        jumpToDay(startDayIdx, true);
+        state.activeTab = 'log';
+        renderSpineTab();
+      }
+    }
+  });
+
+  function scheduleLogTabRender(immediate) {
+    if (state.activeTab !== 'log') return;
+    const now = performance.now();
+    const fast = state.playing && state.speedHoursPerSec >= 24;
+    if (immediate || !fast || now - lastLogRenderMs >= 160) {
+      clearTimeout(logRenderTimer);
+      logRenderTimer = null;
+      lastLogRenderMs = now;
+      renderSpineTab();
+    } else if (!logRenderTimer) {
+      logRenderTimer = setTimeout(() => {
+        logRenderTimer = null;
+        lastLogRenderMs = performance.now();
+        if (state.activeTab === 'log') renderSpineTab();
+      }, 170);
+    }
+  }
+
+  function renderSpineTab() {
+    if (!state.timeline) return;
+    for (let i = 0; i < tabBtns.length; i++) {
+      tabBtns[i].classList.toggle('active', tabBtns[i].dataset.tab === state.activeTab);
+    }
+
+    if (state.activeTab === 'log') {
+      logRowMap.clear();
+      activeLogEl = null;
+      const d = state.timeline.days[state.currentDayIdx];
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < d.segments.length; i++) {
+        const seg = d.segments[i];
+        const el = document.createElement('div');
+        const isActive = seg.id === state.activeSegIdx;
+        el.className = isActive ? 'log-entry active' : 'log-entry';
+        el.dataset.segId = seg.id;
+        const title = describeSegmentTitle(seg);
+        const durMin = Math.max(1, Math.round((seg.endMs - seg.startMs) / 60000));
+        const durStr = durMin >= 60 ? `${Math.floor(durMin / 60)}h ${durMin % 60}m` : `${durMin}m`;
+        const distSpan = seg.distanceKm >= 0.1 ? `<span>${seg.distanceKm.toFixed(1)} km</span>` : '';
+        const badge = seg.mode === 'FLYING' ? '<span class="tag-flight">FLIGHT</span>' : '';
+
+        el.innerHTML = `<div class="log-time">${formatTimeDisplay(seg.startMs)}</div><div><div class="log-title">${escapeHtml(title)}${badge}</div><div class="log-meta"><span>${durStr}</span>${distSpan}</div></div>`;
+        logRowMap.set(seg.id, el);
+        if (isActive) activeLogEl = el;
+        frag.appendChild(el);
+      }
+      spineBodyEl.innerHTML = '';
+      spineBodyEl.appendChild(frag);
+    } else if (state.activeTab === 'trips') {
+      logRowMap.clear();
+      activeLogEl = null;
+      const trips = state.timeline.trips;
+      if (!trips.length) {
+        spineBodyEl.innerHTML = '<div style="padding:16px;font-size:13px;font-weight:700;">No multi-day trips found in this range.</div>';
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      const lim = Math.min(120, trips.length);
+      for (let i = 0; i < lim; i++) {
+        const tr = trips[i];
+        const card = document.createElement('div');
+        card.className = 'trip-card';
+        card.dataset.startDay = tr.startDayIdx;
+        const dStart = formatDateKeyDDMMYY(tr.startKey);
+        const dEnd = formatDateKeyDDMMYY(tr.endKey);
+        const dateRange = tr.startKey === tr.endKey ? dStart : `${dStart} to ${dEnd}`;
+        const cityList = tr.cities.slice(0, 3).join(', ');
+        card.innerHTML = `<div class="trip-card-top"><span class="trip-name">${escapeHtml(tr.title)}</span><span class="trip-badge ${tr.hasFlight ? 'flight' : ''}">${tr.daysCount}D${tr.hasFlight ? ' FLIGHT' : ''}</span></div><div class="trip-sub"><span>${escapeHtml(dateRange)}</span><span>${Math.round(tr.distanceKm).toLocaleString()} km</span></div>${cityList ? `<div class="trip-sub" style="color:#0A0A0A;">${escapeHtml(cityList)}</div>` : ''}`;
+        frag.appendChild(card);
+      }
+      spineBodyEl.innerHTML = '';
+      spineBodyEl.appendChild(frag);
+    } else {
+      logRowMap.clear();
+      activeLogEl = null;
+      const tl = state.timeline;
+      const totalModeKm = Math.max(1, tl.modeKm.flight + tl.modeKm.transit + tl.modeKm.active);
+      const fPct = Math.round((tl.modeKm.flight / totalModeKm) * 100);
+      const tPct = Math.round((tl.modeKm.transit / totalModeKm) * 100);
+      const aPct = Math.max(0, 100 - fPct - tPct);
+      const r = tl.report;
+      const fixes = r.invalidCoordsDropped + r.duplicateHierarchyDropped + r.badTimeDropped + r.spikeGlitchesDropped + r.overlappingPathsMerged + (r.truncatedRepaired ? 1 : 0);
+
+      spineBodyEl.innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-tile t-yellow">
+            <div class="stat-tile-lbl">TOTAL KM</div>
+            <div class="stat-tile-num">${Math.round(tl.totalKm).toLocaleString()}</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-lbl">DAYS LOGGED</div>
+            <div class="stat-tile-num">${tl.days.length.toLocaleString()}</div>
+          </div>
+          <div class="stat-tile t-blue">
+            <div class="stat-tile-lbl">CITIES</div>
+            <div class="stat-tile-num">${tl.uniqueCitiesCount}</div>
+          </div>
+          <div class="stat-tile t-orange">
+            <div class="stat-tile-lbl">FLIGHTS</div>
+            <div class="stat-tile-num">${tl.flightCount}</div>
+          </div>
+        </div>
+        <div class="stats-section">
+          <div style="font-size:12px;font-weight:800;text-transform:uppercase;">DISTANCE BY MODE</div>
+          <div class="mode-bar-track">
+            <div style="width:${fPct}%;background:#FF5A00;" title="Flying"></div>
+            <div style="width:${tPct}%;background:#0A0A0A;" title="Train & Driving"></div>
+            <div style="width:${aPct}%;background:#0070F3;" title="Walking & Cycling"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;">
+            <span>FLYING ${fPct}%</span>
+            <span>RAIL &amp; CAR ${tPct}%</span>
+            <span>WALK &amp; BIKE ${aPct}%</span>
+          </div>
+        </div>
+        <div class="health-slab">
+          <div>FILE: ${escapeHtml(state.fileName)}</div>
+          <div>${tl.segments.length.toLocaleString()} entries loaded${tl.homeRegion ? `, Home base ${escapeHtml(tl.homeRegion)}` : ''}</div>
+          <div>Topo tiles cached: ${preloadedTileUrls.size.toLocaleString()}</div>
+          <div class="ok">${fixes > 0
+            ? `Auto-cleaned ${fixes.toLocaleString()} issues (${r.overlappingPathsMerged} overlapping paths merged${r.truncatedRepaired ? ', truncated file salvaged' : ''})`
+            : 'File health: clean (0 issues found)'}</div>
+        </div>
+      `;
+    }
+  }
+
+  function updateHUD(pos, dayChanged, gapDays) {
+    const place = pos.seg.kind === 'visit' ? pos.seg.startPlace : lookupPlace(pos.lat, pos.lng);
+    const commaIdx = place.city.indexOf(',');
+    const cityShort = commaIdx === -1 ? place.city : place.city.slice(0, commaIdx);
+
+    if (domCache.city !== cityShort) {
+      domCache.city = cityShort;
+      cityEl.textContent = cityShort;
+      csCityEl.textContent = cityShort;
+      fitCityHeadline();
+    }
+    if (domCache.region !== place.region) {
+      domCache.region = place.region;
+      regionEl.textContent = place.region;
+    }
+
+    const modeCls = pos.mode === 'FLYING' ? 'is-flight' : (pos.isMoving ? 'is-move' : '');
+    if (domCache.mode !== pos.mode || domCache.modeCls !== modeCls) {
+      domCache.mode = pos.mode;
+      domCache.modeCls = modeCls;
+      modeEl.textContent = pos.mode;
+      modeEl.className = modeCls;
+    }
+
+    // Minute-bucket cache: zero new Date() allocations during 99% of animation frames!
+    const minBucket = Math.floor(state.currentMs / 60000);
+    if (domCache.minBucket !== minBucket) {
+      domCache.minBucket = minBucket;
+      const timeStr = formatTimeDisplay(state.currentMs);
+      if (domCache.time !== timeStr) {
+        domCache.time = timeStr;
+        timeEl.textContent = timeStr;
+        csTimeEl.textContent = timeStr;
+      }
+    }
+
+    const d = state.timeline.days[state.currentDayIdx];
+    if (domCache.date !== d.dateWithWk) {
+      domCache.date = d.dateWithWk;
+      dateEl.textContent = d.dateWithWk;
+    }
+
+    drawDayStrip();
+
+    if (dayChanged) {
+      triggerDayBanner(state.currentDayIdx, gapDays || 0);
+      scheduleLogTabRender(false);
+      if (Math.abs(state.currentDayIdx - lastPrefetchedDay) >= 1) {
+        lastPrefetchedDay = state.currentDayIdx;
+        prefetchLookahead(state.currentDayIdx, 4);
+      }
+    } else if (state.activeTab === 'log') {
+      const next = logRowMap.get(pos.segIdx);
+      if (next && next !== activeLogEl) {
+        if (activeLogEl) activeLogEl.classList.remove('active');
+        next.classList.add('active');
+        activeLogEl = next;
+        if (!(state.playing && state.speedHoursPerSec >= 24)) {
+          next.scrollIntoView({ block: 'nearest' });
+        }
+      }
+    }
+  }
+
+  function syncFrame(snapCamera = false, skipRender = false) {
+    const pos = computePositionAt(state.currentMs);
+    const prevDayIdx = state.currentDayIdx;
+
+    let newDayIdx = state.currentDayIdx;
+    if (state.timeline.days[newDayIdx]?.key !== pos.seg.dayKey) {
+      const mapped = state.timeline.dayKeyToIdx.get(pos.seg.dayKey);
+      newDayIdx = mapped !== undefined ? mapped : 0;
+    }
+
+    let gapDays = 0;
+    if (newDayIdx !== prevDayIdx && state.lastBannerDayIdx !== -1) {
+      const tPrev = state.timeline.days[prevDayIdx].dayEpoch;
+      const tNew = state.timeline.days[newDayIdx].dayEpoch;
+      gapDays = Math.max(0, Math.round(Math.abs(tNew - tPrev) / 86400000));
+    }
+
+    state.currentDayIdx = newDayIdx;
+    state.activeSegIdx = pos.segIdx;
+    state.activePtIdx = pos.ptIdx;
+    state.curLat = pos.lat;
+    state.curLng = pos.lng;
+    state.curMode = pos.mode;
+    state.curIsMoving = pos.isMoving;
+    state.curDistKm = pos.distKm;
+
+    const dayChanged = (newDayIdx !== state.lastBannerDayIdx);
+    if (dayChanged) state.lastBannerDayIdx = newDayIdx;
+
+    if (snapCamera) {
+      const target = computeAutoCameraTarget();
+      state.camLat = target.lat;
+      state.camLng = target.lng;
+      state.camZoom = target.zoom;
+      state.camInitialized = true;
+      state.suppressMoveRender = true;
+      camSetView([state.camLat, state.camLng], state.camZoom, { animate: false });
+      state.suppressMoveRender = false;
+      updateFollowZoomUI();
+    }
+
+    updateHUD(pos, dayChanged, gapDays);
+    if (!skipRender) renderCanvas();
+  }
+
+  function jumpToDay(dayIdx, snap = true) {
+    if (!state.timeline) return;
+    if (state.showAllMode) {
+      state.showAllMode = false;
+      if (showAllBtnEl) { showAllBtnEl.classList.remove('active-orange'); showAllBtnEl.textContent = 'SHOW ALL'; }
+      if (fitAllBtnEl) fitAllBtnEl.classList.remove('active-orange');
+      histCache.valid = false;
+    }
+    const clamped = Math.max(0, Math.min(state.timeline.days.length - 1, dayIdx));
+    state.currentDayIdx = clamped;
+    state.currentMs = state.timeline.days[clamped].startMs;
+    syncFrame(snap);
+    scheduleLogTabRender(true);
+  }
+
+  function fitCurrentDay() {
+    if (!state.timeline) return;
+    if (state.showAllMode) setShowAll(false);
+    const d = state.timeline.days[state.currentDayIdx];
+    const pts = [];
+    for (let i = 0; i < d.segments.length; i++) {
+      const seg = d.segments[i];
+      for (let j = 0; j < seg.points.length; j++) pts.push(seg.points[j]);
+    }
+    if (!pts.length) return;
+    setAutoCam(false);
+    if (pts.length === 1) map.setView(pts[0], 14, { animate: true });
+    else map.fitBounds(L.latLngBounds(pts), { padding: [70, 70], maxZoom: 15, animate: true });
+  }
+
+  function fitAllVisible() {
+    if (!state.timeline) return;
+    const pts = [];
+    for (let i = 0; i < state.timeline.days.length; i++) {
+      const bb = state.timeline.days[i].bbox;
+      pts.push([bb.minLat, bb.minLng], [bb.maxLat, bb.maxLng]);
+    }
+    if (!pts.length) return;
+    setAutoCam(false);
+    state.programmaticZoom = true;
+    map.fitBounds(L.latLngBounds(pts), { padding: [55, 55], maxZoom: 13, animate: true });
+  }
+
+  /* ============================================================
+     10. SINGLE-DRAW SYNCHRONIZED LOOP (DEMAND-DRIVEN, ZERO IDLE BURN)
+     ============================================================ */
+  function startLoop() {
+    if (state.loopRunning || !state.timeline || document.hidden) return;
+    state.loopRunning = true;
+    state.lastFrameTime = 0;
+    state.rafId = requestAnimationFrame(tick);
+  }
+
+  function stopLoop() {
+    if (!state.loopRunning) return;
+    state.loopRunning = false;
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+    state.rafId = 0;
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopLoop();
+    else if (state.timeline) startLoop();
+  });
+
+  function tick(now) {
+    if (!state.loopRunning) return;
+    state.rafId = requestAnimationFrame(tick);
+    if (!state.timeline) { stopLoop(); return; }
+
+    const dt = state.lastFrameTime ? Math.min(0.05, (now - state.lastFrameTime) / 1000) : 0.016;
+    state.lastFrameTime = now;
+    state.pulsePhase += dt * 0.95;
+
+    let cameraMoved = false;
+
+    if (state.playing) {
+      const advanceMs = dt * state.speedHoursPerSec * 3600 * 1000;
+      const curDay = state.timeline.days[state.currentDayIdx];
+      let nextMs = state.currentMs + advanceMs;
+
+      if (state.speedHoursPerSec >= 72) {
+        const lastDay = state.timeline.days[state.timeline.days.length - 1];
+        if (nextMs >= lastDay.endMs) {
+          nextMs = lastDay.endMs;
+          setPlaying(false);
+        } else {
+          let dIdx = state.currentDayIdx;
+          while (dIdx < state.timeline.days.length - 1 && nextMs > state.timeline.days[dIdx].endMs) {
+            const nxt = state.timeline.days[dIdx + 1];
+            if (nextMs < nxt.startMs) {
+              if (nxt.startMs - state.timeline.days[dIdx].endMs > 12 * 3600 * 1000) nextMs = nxt.startMs;
+              break;
+            }
+            dIdx++;
+          }
+        }
+      } else if (nextMs > curDay.endMs) {
+        if (state.currentDayIdx < state.timeline.days.length - 1) {
+          const nextDay = state.timeline.days[state.currentDayIdx + 1];
+          if (nextDay.startMs - curDay.endMs > 8 * 3600 * 1000 || nextMs < nextDay.startMs) nextMs = nextDay.startMs;
+        } else {
+          nextMs = curDay.endMs;
+          setPlaying(false);
+        }
+      }
+      state.currentMs = nextMs;
+      // Update state + HUD first; defer canvas draw until after Auto-Cam pans so we draw ONCE!
+      syncFrame(false, true);
+    }
+
+    if (state.autoCam && !state.showAllMode && state.camInitialized && !state.isZooming && now >= state.userZoomLockUntil) {
+      const target = computeAutoCameraTarget();
+      const targetZoom = target.zoom;
+      const curIntZoom = Math.round(map.getZoom());
+      const dLat = target.lat - state.camLat;
+      const dLng = target.lng - state.camLng;
+      const zoomCooldown = state.followZoomMode === 'auto' ? 320 : 1400;
+
+      if (Number.isFinite(target.lat) && Number.isFinite(target.lng)) {
+        if (Math.abs(dLat) > 12 || Math.abs(dLng) > 16) {
+          state.camLat = target.lat;
+          state.camLng = target.lng;
+          state.camZoom = targetZoom;
+          state.lastZoomChangeMs = now;
+          state.suppressMoveRender = true;
+          camSetView([state.camLat, state.camLng], targetZoom, { animate: false });
+          state.suppressMoveRender = false;
+          refreshScreenKmLabels();
+          cameraMoved = true;
+        } else if (targetZoom !== curIntZoom && (now - state.lastZoomChangeMs > zoomCooldown)) {
+          state.camLat = target.lat;
+          state.camLng = target.lng;
+          state.camZoom = targetZoom;
+          state.lastZoomChangeMs = now;
+          state.suppressMoveRender = true;
+          camSetView([state.camLat, state.camLng], targetZoom, { animate: true, duration: 0.35 });
+          state.suppressMoveRender = false;
+          refreshScreenKmLabels();
+          cameraMoved = true;
+        } else if (Math.abs(dLat) > 0.00015 || Math.abs(dLng) > 0.00015) {
+          const posFactor = 1 - Math.exp(-dt * 5.8);
+          state.camLat += dLat * posFactor;
+          state.camLng += dLng * posFactor;
+          state.suppressMoveRender = true;
+          map.panTo([state.camLat, state.camLng], { animate: false });
+          state.suppressMoveRender = false;
+          cameraMoved = true;
+        }
+      }
+    }
+
+    // Draw ONCE per frame when playing or gliding; throttle paused idle pulse to ~20fps!
+    if (state.playing || cameraMoved) {
+      state.lastPausedDraw = now;
+      renderCanvas();
+    } else if (!state.showAllMode && now - state.lastPausedDraw >= 50) {
+      state.lastPausedDraw = now;
+      renderCanvas();
+    }
+  }
+
+  function setPlaying(on) {
+    if (on && state.showAllMode) setShowAll(false);
+    state.playing = on;
+    playBtnEl.textContent = on ? 'PAUSE' : 'PLAY';
+    playBtnEl.classList.toggle('playing', on);
+    if (on && state.timeline) {
+      const lastDay = state.timeline.days[state.timeline.days.length - 1];
+      if (state.currentMs >= lastDay.endMs - 1000) jumpToDay(0, true);
+      prefetchLookahead(state.currentDayIdx, 5);
+      startLoop();
+    } else if (state.timeline) {
+      scheduleLogTabRender(true);
+    }
+  }
+
+  /* ============================================================
+     11. FILTERING (CACHED) & FILE LOADING
+     ============================================================ */
+  const filterCache = new Map();
+
+  function buildRangeButtons(fullTl) {
+    const group = document.getElementById('range-group');
+    group.innerHTML = '';
+    const defs = [{ id: 'ALL', label: 'ALL' }];
+    for (const yr of fullTl.years.slice(0, 5)) defs.push({ id: `Y:${yr}`, label: yr.slice(2) });
+    defs.push({ id: 'D:30', label: '30D' }, { id: 'D:7', label: '7D' });
+
+    for (const def of defs) {
+      const b = document.createElement('button');
+      b.className = 'deck-btn' + (def.id === 'ALL' ? ' active-blue' : '');
+      b.dataset.filter = def.id;
+      b.textContent = def.label;
+      b.addEventListener('click', () => {
+        group.querySelectorAll('.deck-btn').forEach(x => x.classList.remove('active-blue'));
+        b.classList.add('active-blue');
+        applyFilter(def.id);
+      });
+      group.appendChild(b);
+    }
+  }
+
+  function applyFilter(filterId) {
+    if (!state.fullTimeline) return;
+    state.activeFilter = filterId;
+    setPlaying(false);
+    state.lastBannerDayIdx = -1;
+    lastPrefetchedDay = -1;
+    histCache.valid = false;
+    domCache.city = '';
+    domCache.region = '';
+    domCache.mode = '';
+    domCache.time = '';
+    domCache.minBucket = -1;
+    domCache.date = '';
+
+    if (filterId === 'ALL') {
+      state.timeline = state.fullTimeline;
+    } else if (filterCache.has(filterId)) {
+      state.timeline = filterCache.get(filterId);
+    } else if (filterId.startsWith('Y:')) {
+      const yr = filterId.slice(2);
+      const segs = state.fullTimeline.segments.filter(s => s.dayKey.startsWith(yr));
+      const built = segs.length ? assembleTimeline(segs.map(s => ({ ...s })), state.fullTimeline.report) : state.fullTimeline;
+      filterCache.set(filterId, built);
+      state.timeline = built;
+    } else if (filterId.startsWith('D:')) {
+      const daysBack = Number(filterId.slice(2));
+      const latestMs = state.fullTimeline.days[state.fullTimeline.days.length - 1].endMs;
+      const cutoff = latestMs - daysBack * 86400000;
+      const segs = state.fullTimeline.segments.filter(s => s.endMs >= cutoff);
+      const built = segs.length ? assembleTimeline(segs.map(s => ({ ...s })), state.fullTimeline.report) : state.fullTimeline;
+      filterCache.set(filterId, built);
+      state.timeline = built;
+    }
+
+    renderYearMarkers();
+    resizeDayStrip();
+    jumpToDay(0, true);
+    if (state.activeTab !== 'log') renderSpineTab();
+    startLoop();
+  }
+
+  function loadTimelineText(rawText, fileName) {
+    const loader = document.getElementById('loading-bar-wrap');
+    const loadTxt = document.getElementById('loading-status-text');
+    const loadFill = document.getElementById('loading-fill');
+    document.getElementById('drop-overlay').classList.remove('hidden');
+    loader.classList.add('active');
+    loadFill.style.width = '6%';
+    loadTxt.textContent = `READING ${fileName.toUpperCase()}...`;
+
+    setTimeout(() => {
+      try {
+        preloadQueue.length = 0;
+        filterCache.clear();
+        const tl = parseTimelineData(rawText);
+        state.fullTimeline = tl;
+        state.fileName = fileName || 'Timeline.json';
+        setAutoCam(true);
+        buildRangeButtons(tl);
+
+        warmInitialTiles(tl, () => {
+          loader.classList.remove('active');
+          document.getElementById('drop-overlay').classList.add('hidden');
+          document.getElementById('app-shell').classList.add('visible');
+          map.invalidateSize();
+          resizeOverlayCanvas();
+          applyFilter('ALL');
+          fitCityHeadline();
+          refreshScreenKmLabels();
+        });
+      } catch (err) {
+        loader.classList.remove('active');
+        alert(`Could not load Timeline JSON:\n${err.message}`);
+      }
+    }, 35);
+  }
+
+  /* ============================================================
+     12. SEARCH
+     ============================================================ */
+  const searchInput = document.getElementById('search-input');
+  const searchResults = document.getElementById('search-results');
+  const searchClear = document.getElementById('search-clear');
+  let searchMatches = [];
+  let searchKbIdx = -1;
+
+  function runSearch(query) {
+    const q = query.trim().toLowerCase();
+    searchClear.classList.toggle('visible', q.length > 0);
+    if (!q || !state.timeline) { searchResults.classList.remove('open'); return; }
+
+    const matches = [];
+    for (const item of state.timeline.searchItems) {
+      if (item.name.toLowerCase().includes(q) || item.regionName.toLowerCase().includes(q)) {
+        const cyc = (state.searchCycleMap.get(item.name) || 0) % item.dayIndices.length;
+        const targetDayIdx = item.dayIndices[cyc];
+        const targetDay = state.timeline.days[targetDayIdx];
+        matches.push({
+          title: item.name,
+          meta: `${item.dayIndices.length}D  ${targetDay.ddmmyy}`,
+          dayIdx: targetDayIdx,
+          cycleKey: item.name
+        });
+      }
+      if (matches.length >= 10) break;
+    }
+    for (const d of state.timeline.days) {
+      if (d.key.includes(q) || d.ddmmyy.includes(q) || d.routeLabel.toLowerCase().includes(q)) {
+        matches.push({ title: d.ddmmyy, meta: d.routeLabel, dayIdx: d.index, cycleKey: null });
+      }
+      if (matches.length >= 16) break;
+    }
+
+    searchMatches = matches;
+    searchKbIdx = matches.length ? 0 : -1;
+    searchResults.innerHTML = '';
+    if (!matches.length) {
+      searchResults.innerHTML = '<div class="search-item"><span class="search-item-name">NO MATCHES</span></div>';
+    } else {
+      matches.forEach((m, i) => {
+        const row = document.createElement('div');
+        row.className = 'search-item' + (i === 0 ? ' kb-active' : '');
+        row.innerHTML = `<span class="search-item-name">${escapeHtml(m.title)}</span><span class="search-item-meta">${escapeHtml(m.meta)}</span>`;
+        row.addEventListener('click', () => selectSearchMatch(m));
+        searchResults.appendChild(row);
+      });
+    }
+    searchResults.classList.add('open');
+  }
+
+  function selectSearchMatch(m) {
+    if (m.cycleKey) state.searchCycleMap.set(m.cycleKey, (state.searchCycleMap.get(m.cycleKey) || 0) + 1);
+    jumpToDay(m.dayIdx, true);
+    searchResults.classList.remove('open');
+    searchInput.blur();
+  }
+
+  searchInput.addEventListener('input', (e) => runSearch(e.target.value));
+  searchInput.addEventListener('focus', () => { if (searchInput.value.trim()) runSearch(searchInput.value); });
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { searchInput.blur(); searchResults.classList.remove('open'); return; }
+    if (!searchMatches.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      searchKbIdx = (searchKbIdx + (e.key === 'ArrowDown' ? 1 : -1) + searchMatches.length) % searchMatches.length;
+      searchResults.querySelectorAll('.search-item').forEach((r, i) => r.classList.toggle('kb-active', i === searchKbIdx));
+    } else if (e.key === 'Enter' && searchKbIdx >= 0) {
+      e.preventDefault();
+      selectSearchMatch(searchMatches[searchKbIdx]);
+    }
+  });
+  searchClear.addEventListener('click', () => {
+    searchInput.value = '';
+    searchClear.classList.remove('visible');
+    searchResults.classList.remove('open');
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.slab-search')) searchResults.classList.remove('open'); });
+
+  /* ============================================================
+     13. UI EVENTS & SHORTCUTS
+     ============================================================ */
+  const fileInput = document.getElementById('file-input');
+  const dropZone = document.getElementById('drop-zone');
+
+  function handleFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => loadTimelineText(ev.target.result, file.name);
+    reader.readAsText(file);
+  }
+
+  fileInput.addEventListener('change', (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    handleFile(f);
+  });
+  dropZone.addEventListener('click', () => fileInput.click());
+  document.getElementById('btn-reload').addEventListener('click', () => fileInput.click());
+
+  ['dragenter', 'dragover'].forEach(ev => document.body.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); }));
+  ['dragleave', 'drop'].forEach(ev => document.body.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('drag-over'); }));
+  document.body.addEventListener('drop', (e) => { const f = e.dataTransfer?.files?.[0]; if (f) handleFile(f); });
+
+  document.getElementById('btn-play').addEventListener('click', () => setPlaying(!state.playing));
+  document.getElementById('btn-prev-day').addEventListener('click', () => jumpToDay(state.currentDayIdx - 1, true));
+  document.getElementById('btn-next-day').addEventListener('click', () => jumpToDay(state.currentDayIdx + 1, true));
+
+  document.getElementById('btn-autocam').addEventListener('click', () => {
+    if (state.showAllMode) setShowAll(false);
+    setAutoCam(!state.autoCam);
+  });
+  showAllBtnEl.addEventListener('click', () => setShowAll(!state.showAllMode));
+  document.getElementById('btn-trail-mode').addEventListener('click', (e) => {
+    if (state.showAllMode) setShowAll(false);
+    state.buildUpMode = !state.buildUpMode;
+    e.target.classList.toggle('active-black', state.buildUpMode);
+    e.target.textContent = state.buildUpMode ? 'BUILD UP' : 'TODAY ONLY';
+    renderCanvas();
+  });
+
+  const appGrid = document.getElementById('app-grid');
+  const toggleSpineBtn = document.getElementById('btn-toggle-spine');
+  function toggleSpine() {
+    const collapsed = appGrid.classList.toggle('spine-collapsed');
+    toggleSpineBtn.textContent = collapsed ? 'MENU' : 'HIDE';
+    setTimeout(() => { map.invalidateSize(); resizeOverlayCanvas(); fitCityHeadline(); refreshScreenKmLabels(); resizeDayStrip(); renderCanvas(); drawDayStrip(); }, 50);
+  }
+  toggleSpineBtn.addEventListener('click', toggleSpine);
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => { state.activeTab = btn.dataset.tab; renderSpineTab(); });
+  });
+
+  document.getElementById('btn-zoom-in').addEventListener('click', () => {
+    state.programmaticZoom = false;
+    state.userZoomLockUntil = performance.now() + 360;
+    map.zoomIn(1);
+  });
+  document.getElementById('btn-zoom-out').addEventListener('click', () => {
+    state.programmaticZoom = false;
+    state.userZoomLockUntil = performance.now() + 360;
+    map.zoomOut(1);
+  });
+  document.getElementById('btn-fit-day').addEventListener('click', fitCurrentDay);
+  fitAllBtnEl.addEventListener('click', () => setShowAll(!state.showAllMode));
+
+  const speedBtns = Array.from(document.querySelectorAll('#speed-group .deck-btn'));
+  function setSpeedByIdx(idx) {
+    const clamped = Math.max(0, Math.min(speedBtns.length - 1, idx));
+    speedBtns.forEach((b, i) => b.classList.toggle('active', i === clamped));
+    state.speedHoursPerSec = Number(speedBtns[clamped].dataset.speed);
+    if (state.timeline) prefetchLookahead(state.currentDayIdx, 4);
+  }
+  speedBtns.forEach((btn, i) => btn.addEventListener('click', () => setSpeedByIdx(i)));
+
+  document.addEventListener('keydown', (e) => {
+    if (document.activeElement === searchInput) return;
+    if (!state.timeline) return;
+    const k = e.key.toLowerCase();
+    if (e.code === 'Space') { e.preventDefault(); setPlaying(!state.playing); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); jumpToDay(state.currentDayIdx + 1, true); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); jumpToDay(state.currentDayIdx - 1, true); }
+    else if (e.key === '/') { e.preventDefault(); if (appGrid.classList.contains('spine-collapsed')) toggleSpine(); searchInput.focus(); }
+    else if (k === 'f') { e.preventDefault(); fitCurrentDay(); }
+    else if (k === 'a') { e.preventDefault(); setShowAll(!state.showAllMode); }
+    else if (k === 'c') { e.preventDefault(); if (state.showAllMode) setShowAll(false); setAutoCam(!state.autoCam); }
+    else if (k === 'b') { e.preventDefault(); document.getElementById('btn-trail-mode').click(); }
+    else if (k === 'l') { e.preventDefault(); toggleSpine(); }
+    else if (e.key === '[' || e.key === ']') {
+      const cur = speedBtns.findIndex(b => b.classList.contains('active'));
+      setSpeedByIdx(cur + (e.key === ']' ? 1 : -1));
+    }
+  });
+
+  updateFollowZoomUI();
+})();
+</script>
+</body>
+</html>
